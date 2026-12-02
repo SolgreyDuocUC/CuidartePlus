@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="Cucumber" time="136.39" tests="6" skipped="0" failures="3" errors="0">
+<testcase classname="Validación Funcional, Normativa y de Rendimiento de Cuidarte+" name="CP-01 Login exitoso (RF-1) - #1.1" time="12.998">
+<failure type="org.openqa.selenium.TimeoutException" message="Expected condition failed: waiting for visibility of element located by By.xpath: //*[contains(text(),'Iniciar Sesión')] (tried for 10 second(s) with 500 milliseconds interval)
+Build info: version: '4.25.0', revision: '8a8aea2337'
+System info: os.name: 'Windows 11', os.arch: 'amd64', os.version: '10.0', java.version: '27'
+Driver info: org.openqa.selenium.chrome.ChromeDriver
+Capabilities {acceptInsecureCerts: true, browserName: chrome, browserVersion: 158.0.8127.37, chrome: {chromedriverVersion: 158.0.8127.91 (c5a71dfdfc36..., userDataDir: C:\Users\GAMER\AppData\Loca...}, fedcm:accounts: true, goog:chromeOptions: {debuggerAddress: localhost:50171}, goog:processID: 18664, networkConnectionEnabled: false, pageLoadStrategy: normal, platformName: windows, proxy: Proxy(), se:cdp: ws://localhost:50171/devtoo..., se:cdpVersion: 158.0.8127.37, setWindowRect: true, strictFileInteractability: false, timeouts: {implicit: 0, pageLoad: 300000, script: 30000}, unhandledPromptBehavior: dismiss and notify, userAgent: Mozilla/5.0 (Windows NT 10...., webauthn:extension:cmtgKey: true, webauthn:extension:credBlob: true, webauthn:extension:largeBlob: true, webauthn:extension:minPinLength: true, webauthn:extension:prf: true, webauthn:virtualAuthenticators: true}
+Session ID: f5916a938d8b24e4ea9f5111cc29a9d1">
+<![CDATA[org.openqa.selenium.TimeoutException: Expected condition failed: waiting for visibility of element located by By.xpath: //*[contains(text(),'Iniciar Sesión')] (tried for 10 second(s) with 500 milliseconds interval)
+Build info: version: '4.25.0', revision: '8a8aea2337'
+System info: os.name: 'Windows 11', os.arch: 'amd64', os.version: '10.0', java.version: '27'
+Driver info: org.openqa.selenium.chrome.ChromeDriver
+Capabilities {acceptInsecureCerts: true, browserName: chrome, browserVersion: 158.0.8127.37, chrome: {chromedriverVersion: 158.0.8127.91 (c5a71dfdfc36..., userDataDir: C:\Users\GAMER\AppData\Loca...}, fedcm:accounts: true, goog:chromeOptions: {debuggerAddress: localhost:50171}, goog:processID: 18664, networkConnectionEnabled: false, pageLoadStrategy: normal, platformName: windows, proxy: Proxy(), se:cdp: ws://localhost:50171/devtoo..., se:cdpVersion: 158.0.8127.37, setWindowRect: true, strictFileInteractability: false, timeouts: {implicit: 0, pageLoad: 300000, script: 30000}, unhandledPromptBehavior: dismiss and notify, userAgent: Mozilla/5.0 (Windows NT 10...., webauthn:extension:cmtgKey: true, webauthn:extension:credBlob: true, webauthn:extension:largeBlob: true, webauthn:extension:minPinLength: true, webauthn:extension:prf: true, webauthn:virtualAuthenticators: true}
+Session ID: f5916a938d8b24e4ea9f5111cc29a9d1
+	at org.openqa.selenium.support.ui.WebDriverWait.timeoutException(WebDriverWait.java:84)
+	at org.openqa.selenium.support.ui.FluentWait.until(FluentWait.java:228)
+	at steps.CuidarteSteps.navegarLogin(CuidarteSteps.java:94)
+	at ✽.que el usuario navega a la pantalla de login de CuidartePlus(file:///C:/Users/GAMER/Desktop/Proyectos%20Semestrales/CuidartePlus/QA/src/test/resources/features/cuidarteplus.feature:5)
+]]>
+</failure>
+<system-out><![CDATA[
+Dado que el usuario navega a la pantalla de login de CuidartePlus...........failed
+Cuando ingresa el usuario "admin" y la contraseña "admin"...................skipped
+Y presiona el botón de iniciar sesión.......................................skipped
+Entonces el sistema redirige al panel principal del usuario.................skipped
+Y genera un token JWT válido en sesión sin mostrar errores..................skipped
+]]></system-out>
+</testcase>
+<testcase classname="Validación Funcional, Normativa y de Rendimiento de Cuidarte+" name="CP-01 Login exitoso (RF-1) - #1.2" time="49.207">
+<system-out><![CDATA[
+Dado que el usuario navega a la pantalla de login de CuidartePlus...........passed
+Cuando ingresa el usuario "medico" y la contraseña "medico".................passed
+Y presiona el botón de iniciar sesión.......................................passed
+Entonces el sistema redirige al panel principal del usuario.................passed
+Y genera un token JWT válido en sesión sin mostrar errores..................passed
+]]></system-out>
+</testcase>
+<testcase classname="Validación Funcional, Normativa y de Rendimiento de Cuidarte+" name="CP-01 Login exitoso (RF-1) - #1.3" time="24.829">
+<system-out><![CDATA[
+Dado que el usuario navega a la pantalla de login de CuidartePlus...........passed
+Cuando ingresa el usuario "paciente" y la contraseña "paciente".............passed
+Y presiona el botón de iniciar sesión.......................................passed
+Entonces el sistema redirige al panel principal del usuario.................passed
+Y genera un token JWT válido en sesión sin mostrar errores..................passed
+]]></system-out>
+</testcase>
+<testcase classname="Validación Funcional, Normativa y de Rendimiento de Cuidarte+" name="CP-02 Rechazo de inicio de sesión con contraseña incorrecta" time="16.024">
+<system-out><![CDATA[
+Dado que el usuario navega a la pantalla de login de CuidartePlus...........passed
+Cuando ingresa el usuario "paciente" y la contraseña "errada123"............passed
+Y presiona el botón de iniciar sesión.......................................passed
+Entonces el sistema muestra la alerta "Credenciales inválidas"..............passed
+]]></system-out>
+</testcase>
+<testcase classname="Validación Funcional, Normativa y de Rendimiento de Cuidarte+" name="CP-03 Validación normativa de RUN en registro de paciente" time="20.767">
+<failure type="java.lang.AssertionError" message="FALLO DE CALIDAD (INC-09): El sistema permitió un RUN con DV inválido">
+<![CDATA[java.lang.AssertionError: FALLO DE CALIDAD (INC-09): El sistema permitió un RUN con DV inválido
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at steps.CuidarteSteps.verificarRechazoRun(CuidarteSteps.java:183)
+	at ✽.el sistema debería rechazar el RUN por dígito verificador inválido(file:///C:/Users/GAMER/Desktop/Proyectos%20Semestrales/CuidartePlus/QA/src/test/resources/features/cuidarteplus.feature:27)
+]]>
+</failure>
+<system-out><![CDATA[
+Dado que el administrador inicia sesión en CuidartePlus.....................passed
+Cuando accede al formulario de registro de pacientes........................passed
+Y registra un paciente con RUN inválido "18765432-1"........................passed
+Entonces el sistema debería rechazar el RUN por dígito verificador inválido.failed
+]]></system-out>
+</testcase>
+<testcase classname="Validación Funcional, Normativa y de Rendimiento de Cuidarte+" name="CP-08 Tiempo de respuesta en creación de examen médico bajo carga normal (NFR-PERF-1)" time="12.314">
+<failure type="java.lang.AssertionError" message="FALLO NFR-PERF-1 (CP-08): Ejecución 1 tardó 5524 ms (umbral máximo: 300 ms)">
+<![CDATA[java.lang.AssertionError: FALLO NFR-PERF-1 (CP-08): Ejecución 1 tardó 5524 ms (umbral máximo: 300 ms)
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at steps.CuidarteSteps.verificarTiempoMaximoRespuesta(CuidarteSteps.java:265)
+	at ✽.cada respuesta de la API debe ser exitosa y responder en menos de 300 ms(file:///C:/Users/GAMER/Desktop/Proyectos%20Semestrales/CuidartePlus/QA/src/test/resources/features/cuidarteplus.feature:32)
+]]>
+</failure>
+<system-out><![CDATA[
+Dado que el usuario "medico" con contraseña "medico" obtiene un token JWT en la API.passed
+Cuando ejecuta la operación POST "/api/examenes" 2 veces bajo carga normal..passed
+Entonces cada respuesta de la API debe ser exitosa y responder en menos de 300 ms.failed
+]]></system-out>
+</testcase>
+</testsuite>
