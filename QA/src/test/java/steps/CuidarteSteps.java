@@ -8,7 +8,6 @@ import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.chrome.ChromeDriver;
-import org.openqa.selenium.chrome.ChromeOptions;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
 
@@ -18,9 +17,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -38,21 +35,9 @@ public class CuidarteSteps {
 
     private void initDriverIfNeeded() {
         if (driver == null) {
-            ChromeOptions options = new ChromeOptions();
-            options.setAcceptInsecureCerts(true);
-            options.addArguments(
-                    "--ignore-certificate-errors",
-                    "--allow-insecure-localhost",
-                    "--disable-features=HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,HttpsFirstModeV2ForEngagedSites,HttpsFirstModeV2ForTypicallySecureUsers"
-            );
-
-            Map<String, Object> prefs = new HashMap<>();
-            prefs.put("https_only_mode_enabled", false);
-            options.setExperimentalOption("prefs", prefs);
-
-            driver = new ChromeDriver(options);
+            driver = new ChromeDriver();
             driver.manage().window().maximize();
-            wait = new WebDriverWait(driver, Duration.ofSeconds(10));
+            wait = new WebDriverWait(driver, Duration.ofSeconds(30));
         }
     }
 
@@ -64,39 +49,12 @@ public class CuidarteSteps {
         }
     }
 
-    private void saltarAdvertenciaSitioSeguro() {
-        // Si Chrome muestra pantalla de advertencia de sitio no seguro / HTTPS-First
-        List<WebElement> btnDetalles = driver.findElements(By.id("details-button"));
-        if (!btnDetalles.isEmpty() && btnDetalles.get(0).isDisplayed()) {
-            btnDetalles.get(0).click();
-            pausaVisual(600);
-        }
-
-        List<WebElement> btnContinuar = driver.findElements(By.cssSelector(
-                "#proceed-link, #proceed-button, button[id*='proceed']"
-        ));
-        if (!btnContinuar.isEmpty() && btnContinuar.get(0).isDisplayed()) {
-            btnContinuar.get(0).click();
-            pausaVisual(800);
-            return;
-        }
-
-        List<WebElement> btnTextoContinuar = driver.findElements(By.xpath(
-                "//button[contains(.,'Ir al sitio') or contains(.,'Continuar al sitio') or contains(.,'Continue to site') or contains(.,'Continuar de todas formas')]"
-        ));
-        if (!btnTextoContinuar.isEmpty() && btnTextoContinuar.get(0).isDisplayed()) {
-            btnTextoContinuar.get(0).click();
-            pausaVisual(800);
-        }
-    }
-
     // ==================== PASOS UI (SELENIUM) ====================
 
     @Dado("que el usuario navega a la pantalla de login de CuidartePlus")
     public void navegarLogin() {
         initDriverIfNeeded();
         driver.get(BASE_URL);
-        saltarAdvertenciaSitioSeguro();
         wait.until(ExpectedConditions.visibilityOfElementLocated(
                 By.xpath("//*[contains(text(),'Iniciar Sesión')]")
         ));
@@ -171,7 +129,6 @@ public class CuidarteSteps {
     @Cuando("accede al formulario de registro de pacientes")
     public void irAPacientes() {
         driver.get(BASE_URL + "pacientes");
-        saltarAdvertenciaSitioSeguro();
         pausaVisual(PAUSA_PASO_MS);
     }
 
@@ -225,16 +182,14 @@ public class CuidarteSteps {
                 .connectTimeout(Duration.ofSeconds(15))
                 .build();
 
-        String examenPayload = """
-                {
-                  "tipo_examen_medico_id": 1,
-                  "paciente_id": 1,
-                  "diagnosis": "Reflujo gastroesofágico confirmado",
-                  "tratamiento": "Tratamiento médico conservador y control en 30 días",
-                  "observaciones": "Paciente tolera procedimiento sin complicaciones",
-                  "notas": "Resultado de laboratorio adjunto en copia digital"
-                }
-                """;
+        String examenPayload = "{"
+                + "\"tipo_examen_medico_id\": 1,"
+                + "\"paciente_id\": 1,"
+                + "\"diagnosis\": \"Reflujo gastroesofágico confirmado\","
+                + "\"tratamiento\": \"Tratamiento médico conservador y control en 30 días\","
+                + "\"observaciones\": \"Paciente tolera procedimiento sin complicaciones\","
+                + "\"notas\": \"Resultado de laboratorio adjunto en copia digital\""
+                + "}";
 
         String cleanEndpoint = endpoint.startsWith("/") ? endpoint.substring(1) : endpoint;
 
