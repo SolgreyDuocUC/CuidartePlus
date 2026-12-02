@@ -1,0 +1,240 @@
+<mxfile host="app.diagrams.net" modified="2026-12-01T23:05:00.000Z" agent="Antigravity" version="24.7.17" type="device">
+  <diagram id="cuidarteplus-arch" name="Arquitectura Cuidarte+">
+    <mxGraphModel dx="1422" dy="820" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1020" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- ==================== TÍTULO ==================== -->
+        <mxCell id="title-banner" value="&lt;b&gt;&lt;font style=&quot;font-size: 18px;&quot;&gt;Arquitectura del Sistema — Cuidarte+ (Gestión Clínica)&lt;/font&gt;&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size: 12px;&quot;&gt;Stack: React 19 + Vite + MUI + Nginx | Node.js 20 + Express 4 + JWT | PostgreSQL 15 | Docker Compose + GitHub Actions + AWS EC2&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1e293b;strokeColor=#0f172a;fontColor=#f8fafc;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1520" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== INTERNET / ACTORES ==================== -->
+        <mxCell id="internet-group" value="&lt;b&gt;Internet / Usuarios Finales&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8fafc;strokeColor=#94a3b8;dashed=1;verticalAlign=top;fontSize=13;fontColor=#334155;spacingTop=8;" vertex="1" parent="1">
+          <mxGeometry x="40" y="105" width="230" height="625" as="geometry" />
+        </mxCell>
+
+        <mxCell id="actor-medico" value="&lt;b&gt;Médico&lt;/b&gt;&lt;br&gt;Registro de pacientes,&lt;br&gt;exámenes y documentos" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#dbeafe;strokeColor=#2563eb;fontColor=#1e3a8a;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="135" y="150" width="40" height="65" as="geometry" />
+        </mxCell>
+
+        <mxCell id="actor-paciente" value="&lt;b&gt;Paciente&lt;/b&gt;&lt;br&gt;Consulta de resultados&lt;br&gt;y exámenes clínicos" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#dcfce7;strokeColor=#16a34a;fontColor=#14532d;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="135" y="280" width="40" height="65" as="geometry" />
+        </mxCell>
+
+        <mxCell id="actor-admin" value="&lt;b&gt;Administrador&lt;/b&gt;&lt;br&gt;Gestión de usuarios,&lt;br&gt;roles y auditoría" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#fef3c7;strokeColor=#d97706;fontColor=#78350f;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="135" y="410" width="40" height="65" as="geometry" />
+        </mxCell>
+
+        <mxCell id="browser-client" value="&lt;b&gt;Navegador Web (SPA)&lt;/b&gt;&lt;br&gt;HTTPS / HTTP :80 (EC2)&lt;br&gt;HTTP :3333 (Local)&lt;br&gt;&lt;i&gt;JWT en localStorage&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e0f2fe;strokeColor=#0284c7;fontColor=#0c4a6e;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="65" y="560" width="180" height="90" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== HOST AWS EC2 / DOCKER ==================== -->
+        <mxCell id="host-ec2" value="&lt;b&gt;Servidor Host — AWS EC2 (Ubuntu 24.04) / Docker Engine&lt;/b&gt; &lt;font style=&quot;font-size:11px; color:#475569;&quot;&gt;(Security Group: solo puertos 22 SSH, 80 HTTP, 443 HTTPS)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f1f5f9;strokeColor=#475569;strokeWidth=2;verticalAlign=top;fontSize=13;fontColor=#0f172a;spacingTop=8;" vertex="1" parent="1">
+          <mxGeometry x="330" y="105" width="1230" height="625" as="geometry" />
+        </mxCell>
+
+        <!-- RED PÚBLICA -->
+        <mxCell id="net-public" value="&lt;b&gt;Red Docker: cuidarteplus-public&lt;/b&gt; (driver: bridge)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eff6ff;strokeColor=#3b82f6;dashed=1;verticalAlign=top;fontSize=12;fontColor=#1d4ed8;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="355" y="150" width="765" height="555" as="geometry" />
+        </mxCell>
+
+        <!-- CONTENEDOR FRONTEND -->
+        <mxCell id="container-frontend" value="&lt;b&gt;Contenedor: cuidarteplus-frontend-ev&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px;&quot;&gt;Imagen: nginx:alpine | Puerto publicado: 80/3333:80 | no-new-privileges&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#2563eb;strokeWidth=2;verticalAlign=top;fontSize=12;fontColor=#1e40af;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="380" y="195" width="320" height="485" as="geometry" />
+        </mxCell>
+
+        <mxCell id="nginx-proxy" value="&lt;b&gt;Nginx Web Server &amp; Reverse Proxy&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;&quot;&gt;• Sirve estáticos SPA (&lt;code&gt;/usr/share/nginx/html&lt;/code&gt;)&lt;br&gt;• Reverse Proxy: &lt;code&gt;/api/*&lt;/code&gt; → &lt;code&gt;cuidarteplus-api:4000/*&lt;/code&gt;&lt;br&gt;• &lt;code&gt;client_max_body_size 10m&lt;/code&gt; | Gzip ON&lt;br&gt;• &lt;code&gt;server_tokens off&lt;/code&gt;&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#3b82f6;fontColor=#1e3a8a;align=left;spacingLeft=10;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="400" y="255" width="280" height="115" as="geometry" />
+        </mxCell>
+
+        <mxCell id="spa-react" value="&lt;b&gt;Frontend SPA (React 19 + Vite)&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;&quot;&gt;• UI: Material UI (MUI v7), Tailwind CSS, Sonner&lt;br&gt;• Formularios: Formik, React Hook Form, Yup&lt;br&gt;• Tablas/Gráficos: Material React Table, MUI X&lt;br&gt;• Cliente HTTP: Axios (&lt;code&gt;VITE_API_URL=/api&lt;/code&gt;)&lt;br&gt;• Rutas: Login/Registro, Pacientes, Exámenes,&lt;br&gt;&amp;nbsp;&amp;nbsp;Mis Resultados, Usuarios, Auditoría, RoleGuard&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f0fdf4;strokeColor=#16a34a;fontColor=#14532d;align=left;spacingLeft=10;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="400" y="390" width="280" height="150" as="geometry" />
+        </mxCell>
+
+        <mxCell id="nginx-headers" value="&lt;b&gt;Cabeceras de Seguridad HTTP&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px;&quot;&gt;X-Content-Type-Options: nosniff | X-Frame-Options: DENY&lt;br&gt;Referrer-Policy: strict-origin-when-cross-origin&lt;br&gt;Permissions-Policy: camera=(), microphone=(), geolocation=()&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fefce8;strokeColor=#ca8a04;fontColor=#713f12;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="400" y="560" width="280" height="95" as="geometry" />
+        </mxCell>
+
+        <!-- CONTENEDOR BACKEND -->
+        <mxCell id="container-backend" value="&lt;b&gt;Contenedor: cuidarteplus-backend-ev&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px;&quot;&gt;node:20-alpine | Usuario: node | cap_drop: ALL | Sin puertos al host&lt;br&gt;Conectado a: cuidarteplus-public + cuidarteplus-private&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#059669;strokeWidth=2;verticalAlign=top;fontSize=12;fontColor=#065f46;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="760" y="195" width="335" height="485" as="geometry" />
+        </mxCell>
+
+        <mxCell id="express-core" value="&lt;b&gt;API REST — Node.js + Express 4&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;&quot;&gt;• Hostname interno: &lt;code&gt;cuidarteplus-api:4000&lt;/code&gt;&lt;br&gt;• CORS, Morgan logger, Express JSON&lt;br&gt;• Healthcheck: &lt;code&gt;GET /&lt;/code&gt; cada 30s&lt;br&gt;• Swagger UI (&lt;code&gt;/docs&lt;/code&gt;) y &lt;code&gt;/openapi.json&lt;/code&gt;&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d1fae5;strokeColor=#059669;fontColor=#064e3b;align=left;spacingLeft=10;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="782" y="255" width="290" height="105" as="geometry" />
+        </mxCell>
+
+        <mxCell id="express-routes" value="&lt;b&gt;Rutas / Módulos de Negocio&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;&quot;&gt;• &lt;code&gt;/autenticacion&lt;/code&gt; (Login / Registro JWT)&lt;br&gt;• &lt;code&gt;/usuarios&lt;/code&gt; &amp; &lt;code&gt;/roles&lt;/code&gt; (admin, medico, paciente)&lt;br&gt;• &lt;code&gt;/pacientes&lt;/code&gt; (Ficha clínica + validación RUT)&lt;br&gt;• &lt;code&gt;/examenes&lt;/code&gt; &amp; &lt;code&gt;/tipo-examen&lt;/code&gt;&lt;br&gt;• &lt;code&gt;/documentos&lt;/code&gt; &amp; &lt;code&gt;/files/documentos&lt;/code&gt;&lt;br&gt;• &lt;code&gt;/auditoria&lt;/code&gt; (Trazabilidad de acciones)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ecfdf5;strokeColor=#10b981;fontColor=#065f46;align=left;spacingLeft=10;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="782" y="380" width="290" height="150" as="geometry" />
+        </mxCell>
+
+        <mxCell id="express-mw" value="&lt;b&gt;Seguridad, Validación y Acceso a Datos&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;&quot;&gt;• Autenticación: &lt;code&gt;jsonwebtoken&lt;/code&gt; (JWT_SECRET)&lt;br&gt;• Validación de esquemas: &lt;code&gt;yup&lt;/code&gt; (middleware)&lt;br&gt;• Subida de archivos: &lt;code&gt;multer&lt;/code&gt;&lt;br&gt;• Pool PostgreSQL: &lt;code&gt;pg&lt;/code&gt; (&lt;code&gt;DATABASE_URL&lt;/code&gt;)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef3c7;strokeColor=#d97706;fontColor=#78350f;align=left;spacingLeft=10;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="782" y="550" width="290" height="105" as="geometry" />
+        </mxCell>
+
+        <!-- RED PRIVADA -->
+        <mxCell id="net-private" value="&lt;b&gt;Red Docker: cuidarteplus-private&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px;&quot;&gt;(internal: true — sin acceso desde/hacia Internet)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#faf5ff;strokeColor=#9333ea;dashed=1;verticalAlign=top;fontSize=12;fontColor=#6b21a8;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="1145" y="150" width="390" height="555" as="geometry" />
+        </mxCell>
+
+        <!-- CONTENEDOR POSTGRESQL -->
+        <mxCell id="container-postgres" value="&lt;b&gt;Contenedor: cuidarteplus-postgres-ev&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px;&quot;&gt;postgres:15-alpine | Puerto interno :5432 | no-new-privileges&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#7e22ce;strokeWidth=2;verticalAlign=top;fontSize=12;fontColor=#581c87;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="1170" y="195" width="340" height="335" as="geometry" />
+        </mxCell>
+
+        <mxCell id="pg-engine" value="&lt;b&gt;Motor PostgreSQL 15&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;&quot;&gt;DB: &lt;code&gt;cuidarteplus&lt;/code&gt; | Healthcheck: &lt;code&gt;pg_isready&lt;/code&gt;&lt;/font&gt;" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=12;fillColor=#f3e8ff;strokeColor=#7e22ce;fontColor=#3b0764;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1205" y="245" width="270" height="75" as="geometry" />
+        </mxCell>
+
+        <mxCell id="pg-schema" value="&lt;b&gt;Esquema de Base de Datos (init.sql)&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;&quot;&gt;• &lt;code&gt;usuarios&lt;/code&gt;, &lt;code&gt;roles&lt;/code&gt;, &lt;code&gt;usuario_roles&lt;/code&gt;&lt;br&gt;• &lt;code&gt;pacientes&lt;/code&gt; (RUT, datos clínicos/previsión)&lt;br&gt;• &lt;code&gt;tipo_examen_medico&lt;/code&gt;, &lt;code&gt;examen_medico&lt;/code&gt;&lt;br&gt;• &lt;code&gt;documentos_examen&lt;/code&gt; (almacén &lt;code&gt;BYTEA&lt;/code&gt;)&lt;br&gt;• &lt;code&gt;auditoria&lt;/code&gt; (registro de eventos y fecha)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#faf5ff;strokeColor=#a855f7;fontColor=#3b0764;align=left;spacingLeft=10;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1190" y="340" width="300" height="165" as="geometry" />
+        </mxCell>
+
+        <!-- VOLÚMENES -->
+        <mxCell id="volumes-group" value="&lt;b&gt;Persistencia y Volúmenes&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#64748b;verticalAlign=top;fontSize=12;fontColor=#334155;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="1170" y="550" width="340" height="130" as="geometry" />
+        </mxCell>
+
+        <mxCell id="vol-pg" value="&lt;b&gt;postgres_data&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px;&quot;&gt;Volumen Docker&lt;br&gt;+ init-db.sh / dump.sql&lt;/font&gt;" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#e2e8f0;strokeColor=#475569;fontColor=#1e293b;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1185" y="585" width="145" height="80" as="geometry" />
+        </mxCell>
+
+        <mxCell id="vol-uploads" value="&lt;b&gt;./BACKEND/uploads&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px;&quot;&gt;Bind Mount → /app/uploads&lt;br&gt;(documentos clínicos)&lt;/font&gt;" style="shape=folder;fontSize=11;tabWidth=40;tabHeight=14;tabPosition=left;html=1;boundedLbl=1;fillColor=#fef3c7;strokeColor=#b45309;fontColor=#78350f;" vertex="1" parent="1">
+          <mxGeometry x="1350" y="590" width="145" height="75" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== CI/CD PIPELINE ==================== -->
+        <mxCell id="cicd-group" value="&lt;b&gt;Integración y Despliegue Continuo (CI/CD) — .github/workflows/deploy.yml&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8fafc;strokeColor=#0f172a;verticalAlign=top;fontSize=12;fontColor=#0f172a;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="40" y="755" width="1080" height="235" as="geometry" />
+        </mxCell>
+
+        <mxCell id="gh-repo" value="&lt;b&gt;Repositorio GitHub&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;&quot;&gt;SolgreyDuocUC/CuidartePlus&lt;br&gt;Push / PR a rama &lt;code&gt;deploy&lt;/code&gt;&lt;br&gt;Secrets: EC2_HOST, SSH_KEY&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e2e8f0;strokeColor=#475569;fontColor=#0f172a;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="65" y="820" width="205" height="115" as="geometry" />
+        </mxCell>
+
+        <mxCell id="gh-build" value="&lt;b&gt;GitHub Actions: Job build&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;&quot;&gt;Docker Buildx (ubuntu-latest)&lt;br&gt;Construye imágenes:&lt;br&gt;• &lt;code&gt;./BACKEND&lt;/code&gt;&lt;br&gt;• &lt;code&gt;./FRONTEND&lt;/code&gt; (VITE_API_URL=/api)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#2563eb;fontColor=#1e3a8a;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="325" y="820" width="230" height="115" as="geometry" />
+        </mxCell>
+
+        <mxCell id="ghcr-reg" value="&lt;b&gt;GitHub Container Registry&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;&quot;&gt;&lt;code&gt;ghcr.io/solgreyduocuc/&lt;/code&gt;&lt;br&gt;• &lt;code&gt;cuidarteplus-backend:latest|&amp;lt;sha&amp;gt;&lt;/code&gt;&lt;br&gt;• &lt;code&gt;cuidarteplus-frontend:latest|&amp;lt;sha&amp;gt;&lt;/code&gt;&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f3e8ff;strokeColor=#7e22ce;fontColor=#581c87;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="610" y="820" width="235" height="115" as="geometry" />
+        </mxCell>
+
+        <mxCell id="gh-deploy" value="&lt;b&gt;GitHub Actions: Job deploy&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;&quot;&gt;Entorno: &lt;code&gt;production&lt;/code&gt;&lt;br&gt;SSH a EC2 → &lt;code&gt;git reset&lt;/code&gt;&lt;br&gt;&lt;code&gt;docker compose -f ...prod.yml&lt;/code&gt;&lt;br&gt;&lt;code&gt;pull &amp;amp;&amp;amp; up -d --no-build&lt;/code&gt;&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#16a34a;fontColor=#14532d;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="895" y="820" width="205" height="115" as="geometry" />
+        </mxCell>
+
+        <!-- MODO DESARROLLO / ANÁLISIS -->
+        <mxCell id="dev-mode" value="&lt;b&gt;Entorno Local / Análisis SAST &amp;amp; DAST&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;&quot;&gt;&lt;code&gt;docker-compose.dev.yml&lt;/code&gt; (solo en &lt;code&gt;127.0.0.1&lt;/code&gt;):&lt;br&gt;&lt;br&gt;• Frontend SPA: &lt;code&gt;http://localhost:3333&lt;/code&gt;&lt;br&gt;• Backend API + Swagger: &lt;code&gt;http://127.0.0.1:4444/docs&lt;/code&gt;&lt;br&gt;• PostgreSQL directo: &lt;code&gt;127.0.0.1:15442&lt;/code&gt;&lt;br&gt;&lt;br&gt;&lt;i&gt;Nota: Variables sensibles en .env (excluido de Git).&lt;/i&gt;&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff7ed;strokeColor=#ea580c;fontColor=#7c2d12;align=left;spacingLeft=12;verticalAlign=top;spacingTop=10;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1145" y="755" width="415" height="235" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== CONEXIONES / FLUJOS ==================== -->
+        <!-- Actores -> Navegador -->
+        <mxCell id="edge-med-browser" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2563eb;endArrow=classic;" edge="1" parent="1" source="actor-medico" target="browser-client">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="80" y="182" />
+              <mxPoint x="80" y="560" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="edge-pac-browser" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#16a34a;endArrow=classic;" edge="1" parent="1" source="actor-paciente" target="browser-client">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="230" y="312" />
+              <mxPoint x="230" y="560" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="edge-adm-browser" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#d97706;endArrow=classic;" edge="1" parent="1" source="actor-admin" target="browser-client">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Navegador -> Nginx -->
+        <mxCell id="edge-browser-nginx" value="HTTP/HTTPS&#xa;:80 / :3333" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0284c7;strokeWidth=2;endArrow=classic;labelBackgroundColor=#ffffff;fontSize=11;fontColor=#0369a1;" edge="1" parent="1" source="browser-client" target="nginx-proxy">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="305" y="605" />
+              <mxPoint x="305" y="312" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Nginx -> SPA -->
+        <mxCell id="edge-nginx-spa" value="Sirve SPA (/)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#16a34a;endArrow=classic;labelBackgroundColor=#ffffff;fontSize=10;" edge="1" parent="1" source="nginx-proxy" target="spa-react">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Nginx -> Backend -->
+        <mxCell id="edge-nginx-backend" value="Proxy /api/*&#xa;http://cuidarteplus-api:4000" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#059669;strokeWidth=2;endArrow=classic;labelBackgroundColor=#ffffff;fontSize=11;fontColor=#065f46;" edge="1" parent="1" source="nginx-proxy" target="express-core">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Express Core -> Rutas -> MW -->
+        <mxCell id="edge-core-routes" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#059669;endArrow=classic;" edge="1" parent="1" source="express-core" target="express-routes">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-routes-mw" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#d97706;endArrow=classic;" edge="1" parent="1" source="express-routes" target="express-mw">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Backend -> PostgreSQL -->
+        <mxCell id="edge-backend-pg" value="TCP :5432&#xa;(Pool pg)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7e22ce;strokeWidth=2;endArrow=classic;labelBackgroundColor=#ffffff;fontSize=11;fontColor=#581c87;" edge="1" parent="1" source="express-mw" target="pg-engine">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1125" y="602" />
+              <mxPoint x="1125" y="282" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Backend -> Uploads -->
+        <mxCell id="edge-backend-uploads" value="Multer I/O" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#b45309;dashed=1;endArrow=classic;labelBackgroundColor=#ffffff;fontSize=10;fontColor=#78350f;" edge="1" parent="1" source="express-mw" target="vol-uploads">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1110" y="627" />
+              <mxPoint x="1110" y="715" />
+              <mxPoint x="1422" y="715" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- PostgreSQL -> Schema & Volume -->
+        <mxCell id="edge-pg-schema" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7e22ce;endArrow=classic;" edge="1" parent="1" source="pg-engine" target="pg-schema">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="edge-pg-vol" value="Persistencia" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#475569;dashed=1;endArrow=classic;labelBackgroundColor=#ffffff;fontSize=10;" edge="1" parent="1" source="pg-schema" target="vol-pg">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- CI/CD Flow -->
+        <mxCell id="edge-repo-build" value="Trigger" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2563eb;strokeWidth=2;endArrow=classic;labelBackgroundColor=#ffffff;fontSize=10;" edge="1" parent="1" source="gh-repo" target="gh-build">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-build-ghcr" value="Push" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7e22ce;strokeWidth=2;endArrow=classic;labelBackgroundColor=#ffffff;fontSize=10;" edge="1" parent="1" source="gh-build" target="ghcr-reg">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-ghcr-deploy" value="Pull" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#16a34a;strokeWidth=2;endArrow=classic;labelBackgroundColor=#ffffff;fontSize=10;" edge="1" parent="1" source="ghcr-reg" target="gh-deploy">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-deploy-ec2" value="SSH Deploy" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0f172a;strokeWidth=2;dashed=1;endArrow=classic;labelBackgroundColor=#ffffff;fontSize=11;" edge="1" parent="1" source="gh-deploy" target="host-ec2">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="997" y="735" />
+              <mxPoint x="997" y="735" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
+
