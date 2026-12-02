@@ -17,6 +17,7 @@ Cuidarte+ permite a **médicos** registrar pacientes y exámenes médicos, a **p
 5. [Despliegue en AWS EC2](#5-despliegue-en-aws-ec2)
 6. [Integración y despliegue continuo (GitHub Actions)](#6-integración-y-despliegue-continuo-github-actions)
 7. [Guía para desarrolladores](#7-guía-para-desarrolladores)
+8. [Herramientas de QA y Seguridad](#8-herramientas-de-qa-y-seguridad)
 
 ---
 
@@ -183,9 +184,9 @@ Los archivos `.env` **no se versionan**. Cada carpeta tiene un `.env.example` qu
 | Archivo | Uso |
 |---|---|
 | `.env` (raíz) | Docker Compose (local y EC2) |
-| `BACKEND/.env` | Ejecutar la API sin Docker (`npm run dev`) |
+| `BACKEND/.env` | Ejecutar la API sin Docker (`npmroku okdev`) |
 | `FRONTEND/.env` | Ejecutar el frontend sin Docker (`npm run dev`) |
-
+ookook
 Variables de la raíz:
 
 | Variable | Obligatoria | Descripción |
@@ -194,7 +195,7 @@ Variables de la raíz:
 | `JWT_SECRET` | ✅ | Llave de firma de los JWT. Generar con `openssl rand -hex 32`. |
 | `POSTGRES_USER` / `POSTGRES_DB` | — | Por defecto `postgres` / `cuidarteplus`. |
 | `PORT_FRONTEND` | — | Puerto público de nginx (local `3333`, EC2 `80`). |
-| `FRONTEND_URL` | — | URL pública del frontend. |
+| `FTEND_URL` | — | URL pública del frontend. |
 | `PORT_POSTGRES` / `PORT_BACKEND` | — | Solo con `docker-compose.dev.yml` (ligados a 127.0.0.1). |
 | `NODE_ENV` | — | `production` por defecto. |
 
@@ -392,3 +393,114 @@ npm run lint
 - No publicar puertos de la base de datos ni de la API en `docker-compose.yml`; para análisis local usa `docker-compose.dev.yml` (ligado a `127.0.0.1`).
 - Revisar las dependencias con `npm audit` antes de agregar paquetes.
 - Reportar vulnerabilidades como issue con la etiqueta `security`, sin incluir datos sensibles.
+
+---
+
+## 8. Herramientas de QA y Seguridad
+
+El proyecto cuenta con dos complementos principales para aseguramiento de calidad (QA) y pruebas de seguridad (DAST):
+
+### 8.1 Pruebas automatizadas (Selenium + Cucumber)
+
+Las pruebas funcionales, normativas y de rendimiento viven en la rama `QA` dentro de `QA/` (proyecto Maven con Java 21, Selenium 4.25.0 y Cucumber 7.18.1):
+
+- **Features Gherkin:** `QA/src/test/resources/features/` (`funcionales/`, `normativas/`, `rendimiento/`).
+- **Step Definitions:** `QA/src/test/java/steps/CuidarteSteps.java`.
+- **Runner y reportes:** `QA/src/test/java/runner/TestRunner.java` (genera `QA/target/cucumber-reports/report.html`, `cucumber.json` y `cucumber-results.xml`).
+- **Evidencias:** `QA/evidencias/` almacena capturas automáticas ante fallos UI (`FAIL_<escenario>.png`) y reportes de seguridad.
+
+Ejecución desde terminal (en `QA/`):
+
+```bash
+mvn test
+```
+
+### 8.2 Análisis DAST y Proxy de Auditoría (`docker-compose.security.yml`)
+
+El archivo `docker-compose.security.yml` levanta **OWASP ZAP** y **Caido Proxy** conectados a la red `cuidarteplus-public` para auditar la aplicación sin alterar el entorno de producción.
+
+#### 1) Descargar imágenes
+
+```bash
+docker compose -f docker-compose.security.yml pull
+```
+
+#### 2) Levantar la aplicación junto a ZAP y Caido
+
+Para pruebas locales exponiendo también la API en `127.0.0.1:4444`:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.dev.yml -f docker-compose.security.yml up -d
+docker ps
+```
+
+Servicios disponibles:
+- **Frontend (nginx):** `http://localhost:3333`
+- **Backend API (Swagger):** `http://127.0.0.1:4444/docs`
+- **OWASP ZAP Daemon/API:** `http://localhost:8090` (`cuidarte-zap`)
+- **Caido Proxy Web UI:** `http://localhost:8085` (`cuidarte-caido`)
+
+#### 3) Ejecutar escaneo con OWASP ZAP vía API (puerto 8090)
+
+Como el contenedor `cuidarte-zap` corre en modo *daemon* (`zap.sh -daemon`) con la API expuesta en `http://localhost:8090`, evita usar `zap-baseline.py` (que entra en conflicto con permisos internos de `/home/zap/`) y lanza el rastreo y descarga del reporte directamente con `curl` desde la raíz del proyecto.
+
+> **Importante:** espera ~20 segundos tras levantar los contenedores para que el demonio Java de ZAP termine de iniciar (puedes comprobarlo con `curl -s -H "Host: localhost:8080" http://localhost:8090/JSON/core/view/version/` o `docker ps`). Se envía `-H "Host: localhost:8080"` porque ZAP escucha en el puerto `8080` dentro del contenedor.
+
+1. **Iniciar el rastreo (*Spider*) vía API** (devuelve `{"scan":"0"}`; espera ~15 segundos a que termine):
+
+   ```bash
+   # Contra el servidor desplegado:
+   curl -H "Host: localhost:8080" "http://localhost:8090/JSON/spider/action/scan/?url=http://cuidarteplus.duckdns.org"
+
+   # O contra el frontend local en la red Docker:
+   curl -H "Host: localhost:8080" "http://localhost:8090/JSON/spider/action/scan/?url=http://cuidarteplus-web"
+   ```
+
+2. **Descargar el reporte HTML directamente a `QA/evidencias/`**:
+
+   ```bash
+   curl -H "Host: localhost:8080" "http://localhost:8090/OTHER/core/other/htmlreport/" -o QA/evidencias/reporte_zap.html
+   ```
+
+   Abre `QA/evidencias/reporte_zap.html` en tu navegador para revisar las alertas de cabeceras y rutas detectadas.
+
+#### 4) Interceptar y auditar JWT con Caido Proxy
+
+1. Abre `http://localhost:8085` en tu navegador para acceder a la interfaz de **Caido**.
+2. Configura tu navegador o cliente HTTP (Postman/cURL) con el proxy `127.0.0.1:8085`.
+3. Captura una petición autenticada con la cabecera `Authorization: Bearer <token>` hacia `http://localhost:4444` (o `http://localhost:3333/api`).
+4. Usa la función **Replay** de Caido tras cerrar sesión en la aplicación para verificar si el token sigue siendo aceptado por la API.
+
+#### 5) Detener los contenedores de seguridad
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.dev.yml -f docker-compose.security.yml down
+```
+
+### 8.3 Pipeline de Quality Gates con Jenkins (`Jenkinsfile`)
+
+El archivo `Jenkinsfile` en la raíz define el pipeline de 5 etapas (*SAST & Secret Scan → Build Efímero Docker → Pruebas BDD Selenium/Cucumber → DAST OWASP ZAP → Promoción a GitHub Actions*).
+
+#### 1) Levantar Jenkins en Docker (puerto 8088)
+
+Se usa el puerto `8088` para no interferir con **Caido** (`8085`) ni con **OWASP ZAP** (`8090`):
+
+```bash
+# En CMD de Windows (desde la raíz del proyecto):
+docker run -d --name cuidarte-jenkins -p 8088:8080 -p 50000:50000 -v "%cd%":/var/jenkins_home/workspace/cuidarteplus jenkins/jenkins:lts-jdk17
+```
+
+*(En PowerShell reemplaza `"%cd%"` por `"${PWD}"`.)* Verifica con `docker ps` que `cuidarte-jenkins` esté activo en el puerto `8088`.
+
+#### 2) Obtener contraseña inicial y configurar el Pipeline
+
+Espera ~20 segundos a que arranque y obtén la clave inicial:
+
+```bash
+docker exec cuidarte-jenkins cat /var/jenkins_home/secrets/initialAdminPassword
+```
+
+1. Abre `http://localhost:8088` en tu navegador y pega la contraseña inicial.
+2. Haz clic en **Select plugins to install → None → Install** para entrar directo al panel sin instalar plugins innecesarios.
+3. Crea un **New Item → Pipeline** llamado `CuidartePlus-QA-Gate`.
+4. Pega el contenido de `Jenkinsfile` en **Pipeline Script** y presiona **Build Now** para visualizar las 5 etapas en verde en el **Stage View**.

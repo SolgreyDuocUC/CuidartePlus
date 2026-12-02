@@ -19,3 +19,6 @@ Thumbs.db
 
 # SonarQube Scanner
 .scannerwork/
+
+# Datos internos de Caido Proxy (evitar subir secretos/DB local)
+QA/evidencias/caido-data/
