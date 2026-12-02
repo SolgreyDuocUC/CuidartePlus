@@ -1,10 +1,13 @@
 package steps;
 
 import io.cucumber.java.After;
+import io.cucumber.java.Scenario;
 import io.cucumber.java.es.*;
 import org.junit.Assert;
 import org.openqa.selenium.By;
 import org.openqa.selenium.JavascriptExecutor;
+import org.openqa.selenium.OutputType;
+import org.openqa.selenium.TakesScreenshot;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.chrome.ChromeDriver;
@@ -15,6 +18,8 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -232,7 +237,19 @@ public class CuidarteSteps {
     }
 
     @After
-    public void tearDown() {
+    public void tearDown(Scenario scenario) {
+        if (scenario.isFailed() && driver != null) {
+            try {
+                byte[] screenshot = ((TakesScreenshot) driver).getScreenshotAs(OutputType.BYTES);
+                Files.createDirectories(Paths.get("evidencias"));
+                Files.write(
+                        Paths.get("evidencias/FAIL_" + scenario.getName().replaceAll("[^a-zA-Z0-9]", "_") + ".png"),
+                        screenshot
+                );
+                scenario.attach(screenshot, "image/png", "Evidencia fallo");
+            } catch (Exception ignored) {
+            }
+        }
         if (driver != null) {
             driver.quit();
             driver = null;

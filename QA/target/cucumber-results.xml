@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="Cucumber" time="96.389" tests="6" skipped="0" failures="2" errors="0">
-<testcase classname="Pruebas Funcionales — Autenticación y Gestión de Sesión (RF-1)" name="CP-01 Login exitoso según rol - #1.1" time="15.538">
+<testsuite name="Cucumber" time="110.196" tests="6" skipped="0" failures="2" errors="0">
+<testcase classname="Pruebas Funcionales — Autenticación y Gestión de Sesión (RF-1)" name="CP-01 Login exitoso según rol - #1.1" time="18.066">
 <system-out><![CDATA[
 Dado que el usuario navega a la pantalla de login de CuidartePlus...........passed
 Cuando ingresa el usuario "admin" y la contraseña "admin"...................passed
@@ -9,7 +9,7 @@ Entonces el sistema redirige al panel principal del usuario.................pass
 Y genera un token JWT válido en sesión sin mostrar errores..................passed
 ]]></system-out>
 </testcase>
-<testcase classname="Pruebas Funcionales — Autenticación y Gestión de Sesión (RF-1)" name="CP-01 Login exitoso según rol - #1.2" time="16.668">
+<testcase classname="Pruebas Funcionales — Autenticación y Gestión de Sesión (RF-1)" name="CP-01 Login exitoso según rol - #1.2" time="12.773">
 <system-out><![CDATA[
 Dado que el usuario navega a la pantalla de login de CuidartePlus...........passed
 Cuando ingresa el usuario "medico" y la contraseña "medico".................passed
@@ -18,7 +18,7 @@ Entonces el sistema redirige al panel principal del usuario.................pass
 Y genera un token JWT válido en sesión sin mostrar errores..................passed
 ]]></system-out>
 </testcase>
-<testcase classname="Pruebas Funcionales — Autenticación y Gestión de Sesión (RF-1)" name="CP-01 Login exitoso según rol - #1.3" time="18.461">
+<testcase classname="Pruebas Funcionales — Autenticación y Gestión de Sesión (RF-1)" name="CP-01 Login exitoso según rol - #1.3" time="19.828">
 <system-out><![CDATA[
 Dado que el usuario navega a la pantalla de login de CuidartePlus...........passed
 Cuando ingresa el usuario "paciente" y la contraseña "paciente".............passed
@@ -27,7 +27,7 @@ Entonces el sistema redirige al panel principal del usuario.................pass
 Y genera un token JWT válido en sesión sin mostrar errores..................passed
 ]]></system-out>
 </testcase>
-<testcase classname="Pruebas Funcionales — Autenticación y Gestión de Sesión (RF-1)" name="CP-02 Rechazo de inicio de sesión con contraseña incorrecta" time="14.35">
+<testcase classname="Pruebas Funcionales — Autenticación y Gestión de Sesión (RF-1)" name="CP-02 Rechazo de inicio de sesión con contraseña incorrecta" time="26.716">
 <system-out><![CDATA[
 Dado que el usuario navega a la pantalla de login de CuidartePlus...........passed
 Cuando ingresa el usuario "paciente" y la contraseña "errada123"............passed
@@ -35,12 +35,12 @@ Y presiona el botón de iniciar sesión.......................................pa
 Entonces el sistema muestra la alerta "Credenciales inválidas"..............passed
 ]]></system-out>
 </testcase>
-<testcase classname="Pruebas Normativas — Validación de Datos Clínicos y RUN" name="CP-03 Validación normativa de RUN en registro de paciente" time="19.79">
+<testcase classname="Pruebas Normativas — Validación de Datos Clínicos y RUN" name="CP-03 Validación normativa de RUN en registro de paciente" time="21.126">
 <failure type="java.lang.AssertionError" message="FALLO DE CALIDAD (INC-09): El sistema permitió un RUN con DV inválido">
 <![CDATA[java.lang.AssertionError: FALLO DE CALIDAD (INC-09): El sistema permitió un RUN con DV inválido
 	at org.junit.Assert.fail(Assert.java:89)
 	at org.junit.Assert.assertTrue(Assert.java:42)
-	at steps.CuidarteSteps.verificarRechazoRun(CuidarteSteps.java:146)
+	at steps.CuidarteSteps.verificarRechazoRun(CuidarteSteps.java:151)
 	at ✽.el sistema debería rechazar el RUN por dígito verificador inválido(file:///C:/Users/GAMER/Desktop/Proyectos%20Semestrales/CuidartePlus/QA/src/test/resources/features/normativas/validacion-run.feature:10)
 ]]>
 </failure>
@@ -51,12 +51,12 @@ Y registra un paciente con RUN inválido "18765432-1"........................pas
 Entonces el sistema debería rechazar el RUN por dígito verificador inválido.failed
 ]]></system-out>
 </testcase>
-<testcase classname="Pruebas de Rendimiento — Tiempos de Respuesta API (NFR-PERF-1)" name="CP-08 Tiempo de respuesta en creación de examen médico bajo carga normal" time="11.322">
-<failure type="java.lang.AssertionError" message="FALLO NFR-PERF-1 (CP-08): Ejecución 1 tardó 5547 ms (umbral máximo: 300 ms)">
-<![CDATA[java.lang.AssertionError: FALLO NFR-PERF-1 (CP-08): Ejecución 1 tardó 5547 ms (umbral máximo: 300 ms)
+<testcase classname="Pruebas de Rendimiento — Tiempos de Respuesta API (NFR-PERF-1)" name="CP-08 Tiempo de respuesta en creación de examen médico bajo carga normal" time="11.414">
+<failure type="java.lang.AssertionError" message="FALLO NFR-PERF-1 (CP-08): Ejecución 1 tardó 5500 ms (umbral máximo: 300 ms)">
+<![CDATA[java.lang.AssertionError: FALLO NFR-PERF-1 (CP-08): Ejecución 1 tardó 5500 ms (umbral máximo: 300 ms)
 	at org.junit.Assert.fail(Assert.java:89)
 	at org.junit.Assert.assertTrue(Assert.java:42)
-	at steps.CuidarteSteps.verificarTiempoMaximoRespuesta(CuidarteSteps.java:226)
+	at steps.CuidarteSteps.verificarTiempoMaximoRespuesta(CuidarteSteps.java:231)
 	at ✽.cada respuesta de la API debe ser exitosa y responder en menos de 300 ms(file:///C:/Users/GAMER/Desktop/Proyectos%20Semestrales/CuidartePlus/QA/src/test/resources/features/rendimiento/tiempos-respuesta-api.feature:9)
 ]]>
 </failure>
