@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { api } from "../../lib/api";
 import {
   Card,
@@ -25,11 +25,7 @@ export default function MisResultados() {
   const [documentos, setDocumentos] = useState({});
   const { user } = useAuth();
 
-  useEffect(() => {
-    loadExamenes();
-  }, []);
-
-  const loadExamenes = async () => {
+  const loadExamenes = useCallback(async () => {
     try {
       setLoading(true);
       if (user?.pacienteId) {
@@ -42,7 +38,7 @@ export default function MisResultados() {
           try {
             const docsRes = await api.get(`/documentos/examen/${examen.id}`);
             documentosData[examen.id] = docsRes.data || [];
-          } catch (error) {
+          } catch {
             documentosData[examen.id] = [];
           }
         }
@@ -54,7 +50,11 @@ export default function MisResultados() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user?.pacienteId]);
+
+  useEffect(() => {
+    loadExamenes();
+  }, [loadExamenes]);
 
   const handleDownloadDocument = async (documentoId) => {
     try {
@@ -68,7 +68,7 @@ export default function MisResultados() {
       document.body.appendChild(link);
       link.click();
       link.remove();
-    } catch (error) {
+    } catch {
       toast.error("Error al descargar documento");
     }
   };

@@ -15,10 +15,13 @@ const documentosRoutes = require("./routes/documentos");
 const tipoExamenRoutes = require("./routes/tipo-examen");
 const auditRoutes = require("./routes/audit");
 const rolesRoutes = require("./routes/roles");
+const errorHandler = require("./middleware/errorHandler");
 
 const app = express();
 
-app.use(cors());
+app.use(cors({
+  exposedHeaders: ["X-Total-Count", "X-Page", "X-Limit", "X-Total-Pages"],
+}));
 app.use(express.json());
 app.use(morgan("dev"));
 
@@ -40,11 +43,11 @@ app.get("/openapi.json", (req, res) => {
   res.json(openapi);
 });
 
-app.use("/files/documentos", express.static(uploadsDir));
-
 app.get("/", (req, res) => {
   res.json({ name: "cuidarteplus", status: "ok" });
 });
+
+app.use(errorHandler);
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {

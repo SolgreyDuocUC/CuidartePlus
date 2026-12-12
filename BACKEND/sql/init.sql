@@ -71,6 +71,8 @@ CREATE TABLE examen_medico (
   tratamiento TEXT,
   observaciones TEXT,
   notas TEXT,
+  activo BOOLEAN NOT NULL DEFAULT TRUE,
+  deleted_at TIMESTAMP WITH TIME ZONE,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
@@ -79,7 +81,8 @@ CREATE TABLE documentos_examen (
   id BIGINT PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
   examen_medico_id BIGINT NOT NULL REFERENCES examen_medico(id) ON DELETE CASCADE,
   paciente_id BIGINT NOT NULL REFERENCES pacientes(id) ON DELETE CASCADE,
-  documento BYTEA NOT NULL,
+  documento BYTEA,
+  ruta_archivo TEXT,
   nombre_archivo TEXT NOT NULL,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );

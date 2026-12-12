@@ -16,10 +16,7 @@ const validate = (schema, source = "body") => {
           detalles: errors,
         });
       }
-      return res.status(500).json({
-        error: "Error en la validación",
-        glosa: error.message || error.toString(),
-      });
+      return next(error);
     }
   };
 };
