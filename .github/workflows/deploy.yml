@@ -79,18 +79,22 @@ jobs:
       - name: Preparar entorno efímero sanitizado (datos ficticios - Ley 21.719)
         run: |
           mkdir -p BACKEND/uploads/documentos
-          cat << 'EOF' > .env
-          COMPOSE_PROJECT_NAME=cuidarteplus-ci
-          NODE_ENV=test
-          POSTGRES_USER=postgres
-          POSTGRES_PASSWORD=ci_ephemeral_pg_pass_2026
-          POSTGRES_DB=cuidarteplus
-          JWT_SECRET=ci_ephemeral_jwt_secret_no_prod_2026
-          PORT_FRONTEND=3333
-          PORT_BACKEND=4444
-          PORT_POSTGRES=15442
-          FRONTEND_URL=http://localhost:3333
-          EOF
+          EPHEMERAL_PG_PASS=$(openssl rand -hex 16)
+          EPHEMERAL_JWT=$(openssl rand -hex 24)
+          umask 077
+          {
+            printf 'COMPOSE_PROJECT_NAME=cuidarteplus-ci\n'
+            printf 'NODE_ENV=test\n'
+            printf 'POSTGRES_USER=postgres\n'
+            printf 'POSTGRES_PASSWORD=%s\n' "$EPHEMERAL_PG_PASS"
+            printf 'POSTGRES_DB=cuidarteplus\n'
+            printf 'JWT_SECRET=%s\n' "$EPHEMERAL_JWT"
+            printf 'PORT_FRONTEND=3333\n'
+            printf 'PORT_BACKEND=4444\n'
+            printf 'PORT_POSTGRES=15442\n'
+            printf 'FRONTEND_URL=http://localhost:3333\n'
+          } > .env
+          umask 022
 
       - name: Levantar stack efímero (PostgreSQL + Backend + Frontend)
         run: |

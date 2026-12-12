@@ -40,18 +40,22 @@ pipeline {
                 sh '''
                     set -e
                     mkdir -p BACKEND/uploads/documentos
-                    cat << 'EOF' > .env
-COMPOSE_PROJECT_NAME=cuidarteplus-jenkins-qa
-NODE_ENV=test
-POSTGRES_USER=postgres
-POSTGRES_PASSWORD=jenkins_ephemeral_pg_pass
-POSTGRES_DB=cuidarteplus
-JWT_SECRET=jenkins_ephemeral_jwt_secret
-PORT_FRONTEND=3333
-PORT_BACKEND=4444
-PORT_POSTGRES=15442
-FRONTEND_URL=http://localhost:3333
-EOF
+                    EPHEMERAL_PG_PASS=$(openssl rand -hex 16)
+                    EPHEMERAL_JWT=$(openssl rand -hex 24)
+                    umask 077
+                    {
+                        printf 'COMPOSE_PROJECT_NAME=cuidarteplus-jenkins-qa\n'
+                        printf 'NODE_ENV=test\n'
+                        printf 'POSTGRES_USER=postgres\n'
+                        printf 'POSTGRES_PASSWORD=%s\n' "$EPHEMERAL_PG_PASS"
+                        printf 'POSTGRES_DB=cuidarteplus\n'
+                        printf 'JWT_SECRET=%s\n' "$EPHEMERAL_JWT"
+                        printf 'PORT_FRONTEND=3333\n'
+                        printf 'PORT_BACKEND=4444\n'
+                        printf 'PORT_POSTGRES=15442\n'
+                        printf 'FRONTEND_URL=http://localhost:3333\n'
+                    } > .env
+                    umask 022
                     docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
                     for i in $(seq 1 30); do
                         if curl -sf http://127.0.0.1:4444/ > /dev/null && curl -sf http://127.0.0.1:3333/ > /dev/null; then
