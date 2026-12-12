@@ -2,51 +2,52 @@
 
 Proyecto desarrollado para la asignatura **ISY1102 – Calidad y Seguridad en el Desarrollo de Software** (Caso A: *Sistema de Gestión Cuidarte+*).
 
-Cuidarte+ permite a **médicos** registrar pacientes y exámenes médicos, a **pacientes** visualizar su información clínica y a **administradores** supervisar, auditar y administrar usuarios y datos, cumpliendo la normativa de protección de datos y los estándares de seguridad.
-> **Contexto académico:** el código de la aplicación contiene vulnerabilidades **intencionales** para ejercicios de análisis estático (SAST) y dinámico (DAST). El endurecimiento descrito en este documento se aplica a la **infraestructura y los contenedores**, no corrige esas vulnerabilidades del código.
+Cuidarte+ permite a **médicos** registrar pacientes y exámenes médicos, a **pacientes** visualizar su información clínica y a **administradores** supervisar, auditar y administrar usuarios y datos, cumpliendo la normativa vigente de protección de datos personales y ciberseguridad en Chile (**Leyes N° 19.628, 20.584, 21.663 y 21.719**).
+
+> **Contexto académico:** el código base de la aplicación incluye vulnerabilidades intencionales diseñadas para ejercicios de análisis estático (**SAST**) y dinámico (**DAST**). El endurecimiento descrito en este documento se aplica a la infraestructura, contenedores y flujo CI/CD; los hallazgos aplicativos se documentan y trazan mediante el Plan de Pruebas y su matriz de remediación.
 
 ---
 
 ## Índice
 
-1. [Gestión del proyecto (PMBOK)](#1-gestión-del-proyecto-pmbok)
-2. [Arquitectura](#2-arquitectura)
+1. [Gestión del proyecto y Plan de Pruebas (PMBOK)](#1-gestión-del-proyecto-y-plan-de-pruebas-pmbok)
+2. [Arquitectura del sistema](#2-arquitectura-del-sistema)
 3. [Seguridad y calidad de los contenedores](#3-seguridad-y-calidad-de-los-contenedores)
 4. [Variables de entorno](#4-variables-de-entorno)
-5. [Despliegue en AWS EC2](#5-despliegue-en-aws-ec2)
+5. [Despliegue en la nube (AWS EC2 / VPS)](#5-despliegue-en-la-nube-aws-ec2--vps)
 6. [Integración y despliegue continuo (GitHub Actions)](#6-integración-y-despliegue-continuo-github-actions)
 7. [Guía para desarrolladores](#7-guía-para-desarrolladores)
-8. [Herramientas de QA y Seguridad](#8-herramientas-de-qa-y-seguridad)
+8. [Aseguramiento de Calidad (QA) y Seguridad (DAST / UI)](#8-aseguramiento-de-calidad-qa-y-seguridad-dast--ui)
 
 ---
 
-## 1. Gestión del proyecto (PMBOK)
+## 1. Gestión del proyecto y Plan de Pruebas (PMBOK)
 
 ### 1.1 Acta de constitución
 
 | Elemento | Descripción |
 |---|---|
 | **Nombre** | Cuidarte+ — Sistema de Gestión Clínica |
-| **Propósito** | Centralizar el registro de pacientes, exámenes y documentos clínicos con trazabilidad y control de acceso por rol. |
-| **Justificación** | Los datos de salud son datos sensibles (Ley 19.628 y Ley 21.719 de protección de datos personales en Chile); su gestión exige confidencialidad, integridad, disponibilidad y auditoría. |
-| **Objetivo general** | Entregar un sistema web desplegado en AWS que cumpla los requisitos funcionales del Caso A y que haya sido evaluado con prácticas de calidad y seguridad. |
-| **Objetivos específicos** | 1) Implementar la gestión de pacientes, exámenes, documentos, usuarios y roles. 2) Ejecutar análisis SAST/DAST y documentar los hallazgos. 3) Desplegar en EC2 con contenedores endurecidos y CI/CD. 4) Mantener secretos fuera del repositorio. |
-| **Criterios de éxito** | Pipeline de CI en verde; despliegue automático en EC2; base de datos y API sin exposición pública; hallazgos de seguridad documentados con su plan de remediación. |
-| **Restricciones** | Plazo del semestre académico; presupuesto de AWS Free Tier o créditos académicos; stack definido (React + Vite, Node.js + Express, PostgreSQL). |
-| **Supuestos** | El equipo dispone de cuentas de GitHub y AWS; la instancia EC2 tiene acceso a internet para descargar las imágenes desde GHCR. |
+| **Propósito** | Centralizar el registro de pacientes, exámenes y documentos clínicos con trazabilidad y control de acceso basado en roles (**RBAC**). |
+| **Justificación** | Los datos de salud constituyen datos sensibles (**Ley N° 19.628** y **Ley N° 21.719**); su operación exige confidencialidad, integridad, disponibilidad y auditoría (**Ley N° 21.663** y **Ley N° 20.584**). |
+| **Objetivo general** | Entregar un sistema web desplegado en la nube que cumpla los requisitos funcionales (**RF-1 a RF-5**) y no funcionales (**latencia < 300 ms**, seguridad y accesibilidad) validado bajo estrategia **Shift-Left**. |
+| **Objetivos específicos** | 1) Implementar gestión de pacientes, exámenes, documentos, usuarios y roles. 2) Ejecutar análisis SAST, BDD E2E, DAST y auditoría UI en paralelo al desarrollo. 3) Desplegar contenedores endurecidos con Quality Gates y regla **Fail-Fast**. 4) Mantener credenciales y secretos fuera del repositorio. |
+| **Criterios de éxito** | 100 % de los Quality Gates en verde; suite automatizada (`CP-01` a `CP-13`) aprobada; latencia `< 300 ms`; base de datos y API aisladas sin exposición pública; reportes SAST/DAST/UI auditables. |
+| **Restricciones** | Plazo del semestre académico; stack tecnológico definido (React + Vite, Node.js + Express, PostgreSQL 15); uso exclusivo de datos clínicos ficticios sanitizados en pruebas. |
+| **Supuestos** | Equipo QA operando en paralelo a Desarrollo (**estrategia Shift-Left**, septiembre 2026 – enero 2027); disponibilidad de Docker, GitHub y servidor de despliegue. |
 
-### 1.2 Alcance
+### 1.2 Alcance del proyecto y del Plan de Pruebas
 
 **Dentro del alcance**
-- Frontend SPA (React + Vite + MUI) servido por nginx.
-- API REST (Express) con autenticación JWT y documentación OpenAPI/Swagger.
-- Base de datos PostgreSQL con script de inicialización.
-- Módulos: autenticación, usuarios, roles, pacientes, exámenes, tipos de examen, documentos y auditoría.
-- Contenerización, pipeline CI/CD y despliegue en AWS EC2.
-- Análisis de calidad y seguridad del código.
+- **Frontend SPA:** React + Vite + MUI servido mediante Nginx endurecido.
+- **Backend API REST:** Node.js + Express con autenticación JWT, validaciones de negocio (RUN Módulo 11, contraseñas robustas) y documentación OpenAPI/Swagger.
+- **Base de datos:** PostgreSQL 15 en red interna privada con inicialización controlada.
+- **Módulos funcionales (`RF-1` a `RF-5`):** autenticación, usuarios, roles, pacientes, exámenes, tipos de examen, documentos y auditoría.
+- **Aseguramiento de Calidad (Shift-Left):** análisis estático (`Gitleaks`, `ESLint`, `SonarQube`, `npm audit`), entorno efímero aislado, pruebas BDD E2E (`Selenium + Cucumber`), escaneo dinámico (`OWASP ZAP`), auditoría de sesión (`Caido Proxy`) y evaluación dinámica de interfaz (`Lighthouse / Responsive`).
+- **Infraestructura:** contenerización Docker, pipeline de Quality Gates (`Jenkinsfile`) y despliegue continuo (`GitHub Actions`).
 
 **Fuera del alcance**
-- Integración con sistemas clínicos externos (HL7/FHIR).
+- Integración con estándares clínicos externos (HL7/FHIR).
 - Alta disponibilidad multi-zona, autoescalado y bases de datos gestionadas (RDS).
 - Aplicación móvil nativa.
 
@@ -54,107 +55,113 @@ Cuidarte+ permite a **médicos** registrar pacientes y exámenes médicos, a **p
 
 | Interesado | Rol / interés | Influencia |
 |---|---|---|
-| Docente de ISY1102 | Patrocinador y evaluador; valida entregables y cumplimiento. | Alta |
-| Equipo de desarrollo | Diseño, construcción, pruebas y despliegue. | Alta |
-| Médicos (usuario final) | Registrar pacientes y exámenes de forma ágil y segura. | Media |
-| Pacientes (usuario final) | Consultar su información clínica con privacidad. | Media |
-| Administradores (usuario final) | Gestionar usuarios y auditar el sistema. | Media |
-| Regulador / normativa | Cumplimiento de la protección de datos personales y sensibles. | Alta |
+| Docente de ISY1102 | Patrocinador y evaluador; valida entregables técnicos, normativos y defensa. | Alta |
+| Equipo de Desarrollo | Diseño, codificación y remediación de hallazgos en ramas de trabajo. | Alta |
+| Equipo QA / DevSecOps | Ejecución paralela Shift-Left, automatización BDD, auditoría DAST/UI y Quality Gates. | Alta |
+| Médicos (usuario final) | Registrar pacientes y exámenes clínicos de forma ágil y segura. | Media |
+| Pacientes (usuario final) | Consultar su historial clínico con privacidad y accesibilidad. | Media |
+| Administradores (usuario final) | Gestionar usuarios, roles y trazabilidad de auditoría. | Media |
+| Regulador / Normativa | Cumplimiento de ISO/IEC 25010, ISO/IEC 27001 y Leyes N° 20.584, 21.663 y 21.719. | Alta |
 
-### 1.4 Estructura de desglose del trabajo (EDT)
+### 1.4 Estructura de Desglose del Trabajo (EDT / WBS)
 
-```
-1. Cuidarte+
-├── 1.1 Gestión del proyecto ........ acta, plan, riesgos, seguimiento
-├── 1.2 Análisis y diseño ........... requisitos, modelo de datos, arquitectura
+```text
+1. Cuidarte+ — Sistema de Gestión Clínica
+├── 1.1 Gestión del proyecto ............ Acta de constitución, plan, riesgos y seguimiento
+├── 1.2 Análisis y diseño ............... Requisitos (ERS v2.0), modelo de datos, arquitectura
 ├── 1.3 Construcción
-│   ├── 1.3.1 Backend (API REST, JWT, OpenAPI)
-│   ├── 1.3.2 Frontend (SPA React)
-│   └── 1.3.3 Base de datos (esquema, datos iniciales)
-├── 1.4 Calidad y seguridad ......... SAST, DAST, revisión de dependencias, informe
-├── 1.5 Infraestructura y despliegue  Docker, GitHub Actions, AWS EC2
-└── 1.6 Cierre ...................... documentación, presentación, lecciones aprendidas
+│   ├── 1.3.1 Backend ................... API REST Express, JWT, RBAC, OpenAPI
+│   ├── 1.3.2 Frontend .................. SPA React + Vite + MUI
+│   └── 1.3.3 Base de datos ............. Esquema PostgreSQL 15 y semilla sanitizada
+├── 1.4 Infraestructura y despliegue .... Contenedores Docker, GitHub Actions, servidor cloud
+├── 1.5 Cierre del proyecto ............. Documentación final, presentación y lecciones aprendidas
+└── 1.6 Plan de Pruebas y Calidad (Shift-Left: Sep 2026 – Ene 2027)
+    ├── 1.6.1 Planificar la Calidad ..... Objetivo y alcance (6.1), criterios Fail-Fast (6.3), Matriz RTM
+    ├── 1.6.2 Gestionar la Calidad ...... Nivel 1 (SAST/Gitleaks) y Nivel 2 (Entorno Efímero Docker)
+    ├── 1.6.3 Controlar la Calidad ...... Nivel 3 (BDD Selenium/SLA) y Nivel 4 (DAST ZAP/Caido + UI)
+    └── 1.6.4 Cierre y Liberación ....... Certificación Quality Gates, GHCR y Dictamen de Liberación
 ```
 
-### 1.5 Cronograma de hitos
+### 1.5 Cronograma de hitos (Proyecto y Plan de Pruebas)
 
 | # | Hito | Entregable | Criterio de aceptación |
 |---|---|---|---|
-| H1 | Inicio | Acta de constitución y repositorio | Repositorio creado con estructura base |
-| H2 | Entorno reproducible | `docker-compose` funcional | `docker compose up` levanta los 3 servicios |
-| H3 | Análisis estático | Informe SAST | Hallazgos clasificados por severidad |
-| H4 | Análisis dinámico | Informe DAST | Hallazgos con evidencia y recomendación |
-| H5 | Despliegue | App en EC2 con CI/CD | Push a `main` despliega automáticamente |
-| H6 | Cierre | Documentación final y presentación | Aprobación del docente |
+| **H1** | Inicio y Línea Base QA | Acta, ERS v2.0 y criterios Fail-Fast (6.1 / 6.3) | Repositorio estructurado y línea base aprobada |
+| **H2** | Entorno reproducible | `docker-compose.yml` funcional | `docker compose up` levanta los 3 servicios saludables |
+| **H3** | Pipeline Shift-Left CI | Nivel 1 (SAST/Gitleaks) y Nivel 2 (Docker efímero) | Validación automática en cada Push/PR sin secretos |
+| **H4** | Verificación Funcional y SLA | Suite BDD E2E (`CP-01` a `CP-13`) + pruebas API | 100 % de casos aprobados y latencia `< 300 ms` |
+| **H5** | Auditoría DAST y UI | Reportes OWASP ZAP, Caido Proxy y Lighthouse | 0 vulnerabilidades críticas; HTTP `401`/`429` verificados; UX >= 90 |
+| **H6** | Liberación y Cierre | Imagen en GHCR, despliegue cloud y defensa EFT | 100 % Quality Gates en verde y dictamen firmado |
 
-### 1.6 Gestión de la calidad
+### 1.6 Gestión de la calidad (Niveles de verificación)
 
-| Práctica | Herramienta / mecanismo | Cuándo |
+| Nivel / Práctica | Herramienta / Mecanismo | Cuándo |
 |---|---|---|
-| Revisión de código | Pull requests hacia `main` | Cada cambio |
-| Linting | ESLint (`FRONTEND`: `npm run lint`) | Antes de cada PR |
-| Build verificable | GitHub Actions construye ambas imágenes | Cada push y PR |
-| Análisis estático (SAST) | p. ej. SonarQube/SonarCloud, Semgrep, `npm audit` | Hito H3 y continuo |
-| Análisis dinámico (DAST) | p. ej. OWASP ZAP sobre el entorno local | Hito H4 |
-| Imágenes reproducibles | `npm ci` con `package-lock.json`, imágenes etiquetadas por commit | Cada build |
+| **Nivel 1: SAST y Secretos** | Gitleaks, ausencia de `.env`, `node -c`, `npm audit`, ESLint, SonarQube, build Vite | Cada Push / PR (Etapa 1 CI) |
+| **Nivel 2: Entorno Efímero** | Docker Compose + `openssl rand` + datos semilla sanitizados (Ley N° 21.719) | Cada ejecución CI (Etapa 2) |
+| **Nivel 3: Funcional, BDD y SLA** | Maven + Cucumber 7 + Selenium 4 (`CP-01`..`CP-13`), contratos API, RBAC, `< 300 ms` | Integración continua y rama QA |
+| **Nivel 4: DAST y Evaluación UI** | OWASP ZAP (API/HTML), Caido Proxy (Replay JWT), Chrome DevTools (Lighthouse/Responsive) | Pre-liberación y auditoría |
+| **Gobernanza Fail-Fast** | `Jenkinsfile` + GitHub Actions | Bloqueo automático ante cualquier fallo |
 
-**Definición de terminado (DoD):** el código compila y pasa el lint, el pipeline está en verde, no introduce secretos en el repositorio y su documentación está actualizada.
+> **Definición de terminado (DoD):** el código compila y supera el linting sin secretos expuestos; los contenedores efímeros arrancan saludables; el 100 % de los casos `CP-01` a `CP-13` aprueban con latencia `< 300 ms`; los reportes DAST (OWASP ZAP) y UI (Lighthouse) están generados y respaldados en `QA/evidencias/`.
 
 ### 1.7 Gestión de riesgos
 
-| ID | Riesgo | Prob. | Impacto | Respuesta |
+| ID | Riesgo | Prob. | Impacto | Respuesta / Mitigación |
 |---|---|---|---|---|
-| R1 | Filtración de secretos (JWT, contraseñas) en el repositorio | Media | Alto | `.env` fuera de git, plantillas `.env.example`, secretos en GitHub Secrets; rotar si se filtran. |
-| R2 | Exposición pública de la base de datos o la API | Media | Alto | Red Docker interna; solo nginx publica puerto; Security Group mínimo. |
-| R3 | Vulnerabilidades en dependencias | Alta | Medio | `npm audit`, actualización periódica, imágenes base mantenidas (`node:20-alpine`). |
-| R4 | Pérdida de datos clínicos | Baja | Alto | Volumen persistente de PostgreSQL y respaldos con `pg_dump` (ver §5.6). |
-| R5 | Falta de memoria en una instancia pequeña al compilar | Media | Medio | Las imágenes se construyen en GitHub Actions; EC2 solo las descarga. |
-| R6 | Cambio de IP pública de EC2 | Media | Bajo | Usar Elastic IP. |
-| R7 | Tráfico sin cifrar (HTTP) | Alta | Alto | Habilitar HTTPS (dominio + certificado) antes de usar datos reales. |
+| **R1** | Filtración de secretos (`JWT_SECRET`, claves BD) en Git | Media | Alto | `.env` excluido en `.gitignore`, escaneo automático con Gitleaks y rotación inmediata. |
+| **R2** | Exposición pública de PostgreSQL o API Express | Media | Alto | Red Docker interna (`internal: true`); solo Nginx publica puerto hacia el host. |
+| **R3** | Vulnerabilidades en dependencias o imágenes | Alta | Medio | `npm audit`, `npm ci` con `package-lock.json` e imágenes base mínimas (`alpine`). |
+| **R4** | Pérdida de datos clínicos | Baja | Alto | Volumen persistente `postgres_data` y respaldos periódicos con `pg_dump`. |
+| **R5** | Agotamiento de memoria en servidor al compilar | Media | Medio | Build ejecutado en CI/CD; el servidor productivo solo descarga imágenes desde GHCR. |
+| **R6** | Tráfico sin cifrar en tránsito (HTTP) | Alta | Alto | Terminación TLS/HTTPS mediante proxy inverso / certificado antes de datos reales. |
 
 ### 1.8 Comunicaciones
 
 | Qué | Canal | Frecuencia | Responsable |
 |---|---|---|---|
-| Avance del proyecto | Reunión de equipo | Semanal | Jefe/a de proyecto |
-| Cambios de código | Pull requests en GitHub | Continuo | Desarrolladores |
-| Estado del despliegue | Pestaña *Actions* de GitHub | Cada push a `main` | Responsable DevOps |
-| Incidentes y hallazgos | Issues de GitHub (etiqueta `security`) | Al detectarse | Quien lo detecte |
-| Entregas formales | Plataforma académica | Según hitos | Jefe/a de proyecto |
+| Avance del proyecto y QA | Reunión de equipo / Tablero | Semanal | Líder de Proyecto / Líder QA |
+| Cambios de código | Pull Requests hacia `deploy` | Continuo | Desarrolladores |
+| Estado de Quality Gates | GitHub Actions y Jenkins | Cada Push / Build | Equipo DevSecOps / QA |
+| Incidentes y hallazgos | Issues de GitHub (`security`) y Matriz RTM | Al detectarse | Equipo QA / Seguridad |
+| Entregas formales | Plataforma académica AVA y repositorio QA | Según hitos | Equipo completo |
 
 ---
 
-## 2. Arquitectura
+## 2. Arquitectura del sistema
 
-```
-                 Internet
-                    │  HTTP :80 (o :3333 en local)
-                    ▼
-        ┌───────────────────────┐   red: cuidarteplus-public
-        │ frontend (nginx)      │
-        │  /       → SPA React  │
-        │  /api/*  → backend    │──────────┐
-        └───────────────────────┘          │
-                                           ▼
-                              ┌───────────────────────┐
-                              │ backend (Express :4000)│  sin puertos publicados
-                              └───────────────────────┘
-                                           │  red: cuidarteplus-private (internal)
-                                           ▼
-                              ┌───────────────────────┐
-                              │ PostgreSQL :5432       │  sin puertos publicados
-                              └───────────────────────┘
+```text
+Internet / Cliente
+        │  HTTP :80 (o :3333 en local)
+        ▼
+┌───────────────────────┐   red: cuidarteplus-public
+│ frontend (nginx)      │
+│  /       → SPA React  │
+│  /api/*  → backend    │──────────┐
+└───────────────────────┘          │
+                                   ▼
+                      ┌────────────────────────┐
+                      │ backend (Express :4000)│  sin puertos al host
+                      └────────────────────────┘
+                                   │  red: cuidarteplus-private (internal)
+                                   ▼
+                      ┌────────────────────────┐
+                      │ PostgreSQL 15 (:5432)  │  sin puertos al host
+                      └────────────────────────┘
 ```
 
 | Carpeta / archivo | Contenido |
 |---|---|
-| `BACKEND/` | API Node.js + Express, scripts SQL (`sql/`), Dockerfile |
-| `FRONTEND/` | SPA React + Vite, `nginx.conf` (proxy `/api/`), Dockerfile multi-etapa |
-| `docker-compose.yml` | Definición base: redes, volúmenes y servicios endurecidos |
-| `docker-compose.dev.yml` | Override local: publica la BD y la API **solo en 127.0.0.1** |
-| `docker-compose.prod.yml` | Override de producción: usa las imágenes de GHCR |
-| `.github/workflows/deploy.yml` | Pipeline de CI/CD |
-| `.env.example` | Plantilla de variables (el `.env` real nunca se versiona) |
+| `BACKEND/` | API Node.js + Express, scripts SQL (`sql/dump-cuidarteplus.sql`, `init-db.sh`), `Dockerfile` |
+| `FRONTEND/` | SPA React + Vite + MUI, `nginx.conf` (proxy `/api/`), `Dockerfile` multi-etapa |
+| `QA/` | Proyecto Maven (Java 21 + Cucumber 7 + Selenium 4), escenarios Gherkin y `QA/evidencias/` |
+| `docker-compose.yml` | Definición base endurecida: redes aisladas, volúmenes y servicios |
+| `docker-compose.dev.yml` | Override local: expone BD (`15442`) y API (`4444`) solo en `127.0.0.1` |
+| `docker-compose.prod.yml` | Override de producción: despliega imágenes preconstruidas desde GHCR |
+| `docker-compose.security.yml` | Stack de auditoría DAST: OWASP ZAP (`8090`) y Caido Proxy (`8085`) |
+| `Jenkinsfile` | Pipeline de Quality Gates de 5 etapas con política Fail-Fast |
+| `.github/workflows/deploy.yml` | Pipeline CI/CD en GitHub Actions (exclusivo rama `deploy`) |
+| `.env.example` | Plantilla de variables de entorno (`.env` nunca se versiona) |
 
 ---
 
@@ -162,340 +169,190 @@ Cuidarte+ permite a **médicos** registrar pacientes y exámenes médicos, a **p
 
 | Control | Implementación |
 |---|---|
-| **Base de datos privada** | Sin `ports`; solo está en `cuidarteplus-private`, una red `internal: true` sin salida a internet. |
-| **API privada** | Sin `ports`; solo es alcanzable por nginx en `/api/`. |
-| **Único punto de entrada** | nginx publica un solo puerto (`PORT_FRONTEND`). |
-| **Secretos obligatorios** | `docker compose` falla si faltan `POSTGRES_PASSWORD` o `JWT_SECRET` (sin valores por defecto inseguros). |
-| **Usuario sin privilegios** | El backend corre como `node` (no root). |
-| **Mínimos privilegios** | `no-new-privileges` en todos los servicios; `cap_drop: ALL` en el backend. |
-| **Imagen mínima** | `node:20-alpine` con `npm ci --omit=dev` (sin dependencias de desarrollo). |
-| **Healthchecks** | PostgreSQL (`pg_isready`) y backend (`GET /`); el arranque respeta las dependencias. |
-| **Cabeceras HTTP** | `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`; `server_tokens off`. |
-| **Trazabilidad** | Cada imagen se etiqueta con el SHA del commit que la generó. |
-| **Build fuera del servidor** | EC2 no compila código: solo descarga imágenes construidas en CI. |
+| **Base de datos privada** | Sin `ports`; conectada exclusivamente a `cuidarteplus-private` (`internal: true`, sin salida a internet). |
+| **API privada** | Sin `ports`; solo expuesta internamente (`expose: "4000"`) para ser consumida por Nginx en `/api/`. |
+| **Único punto de entrada** | `cuidarteplus-frontend-ev` (Nginx) publica un único puerto (`PORT_FRONTEND`, por defecto `3333`). |
+| **Secretos obligatorios** | `docker compose` falla explícitamente si faltan `POSTGRES_PASSWORD` o `JWT_SECRET`. |
+| **Usuario sin privilegios** | El backend ejecuta bajo el usuario `node` (no `root`). |
+| **Mínimos privilegios** | `no-new-privileges:true` en todos los servicios y `cap_drop: ALL` en el backend. |
+| **Imagen mínima** | `node:20-alpine` y `postgres:15-alpine` con `npm ci --omit=dev`. |
+| **Healthchecks** | PostgreSQL (`pg_isready`) y backend verificados antes de iniciar servicios dependientes. |
+| **Cabeceras HTTP** | `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` y `server_tokens off`. |
+| **Trazabilidad** | Imágenes etiquetadas con el SHA del commit en GitHub Container Registry (GHCR). |
 
 ---
 
 ## 4. Variables de entorno
 
-Los archivos `.env` **no se versionan**. Cada carpeta tiene un `.env.example` que sirve de plantilla:
+Los archivos `.env` no se versionan. Utiliza las plantillas `.env.example` correspondientes:
 
 | Archivo | Uso |
 |---|---|
-| `.env` (raíz) | Docker Compose (local y EC2) |
-| `BACKEND/.env` | Ejecutar la API sin Docker (`npmroku okdev`) |
-| `FRONTEND/.env` | Ejecutar el frontend sin Docker (`npm run dev`) |
-ookook
-Variables de la raíz:
+| `.env` (raíz) | Orquestación con Docker Compose (local, QA y producción) |
+| `BACKEND/.env` | Ejecución local de la API sin Docker (`npm run dev`) |
+| `FRONTEND/.env` | Ejecución local del frontend sin Docker (`npm run dev`) |
+
+Variables principales en la raíz (`.env`):
 
 | Variable | Obligatoria | Descripción |
 |---|---|---|
 | `POSTGRES_PASSWORD` | ✅ | Contraseña de PostgreSQL. Generar con `openssl rand -hex 24`. |
-| `JWT_SECRET` | ✅ | Llave de firma de los JWT. Generar con `openssl rand -hex 32`. |
+| `JWT_SECRET` | ✅ | Clave de firma de tokens JWT. Generar con `openssl rand -hex 32`. |
 | `POSTGRES_USER` / `POSTGRES_DB` | — | Por defecto `postgres` / `cuidarteplus`. |
-| `PORT_FRONTEND` | — | Puerto público de nginx (local `3333`, EC2 `80`). |
-| `FTEND_URL` | — | URL pública del frontend. |
-| `PORT_POSTGRES` / `PORT_BACKEND` | — | Solo con `docker-compose.dev.yml` (ligados a 127.0.0.1). |
+| `PORT_FRONTEND` | — | Puerto público de Nginx (`3333` en local, `80` en servidor). |
+| `FRONTEND_URL` | — | URL pública del frontend para CORS (`http://localhost:3333` en local). |
+| `PORT_POSTGRES` / `PORT_BACKEND` | — | Puertos locales ligados a `127.0.0.1` al usar `docker-compose.dev.yml`. |
 | `NODE_ENV` | — | `production` por defecto. |
 
-> Si un secreto llega a publicarse (en un commit, un issue, un chat…), **rótalo**: quitarlo del repositorio no lo elimina del historial de git.
+> **Importante:** si una credencial se expone accidentalmente en un commit o registro, debe rotarse de inmediato; eliminar el archivo en un commit posterior no borra el historial de Git.
 
 ---
 
-## 5. Despliegue en AWS EC2
+## 5. Despliegue en la nube (AWS EC2 / VPS)
 
-### 5.1 Crear la instancia
+### 5.1 Preparación de la instancia (Ubuntu 24.04 LTS)
 
-1. **EC2 → Launch instance**
-   - AMI: **Ubuntu Server 24.04 LTS**.
-   - Tipo: `t3.micro` / `t2.micro` (Free Tier) o superior.
-   - Key pair: crea una nueva llave (`.pem`) y guárdala en un lugar seguro. **Nunca** la subas al repositorio.
-   - Almacenamiento: 20 GB gp3.
-2. **Security Group** (reglas de entrada):
-
-   | Puerto | Origen | Motivo |
-   |---|---|---|
-   | 22 (SSH) | `0.0.0.0/0`* | Administración y despliegue desde GitHub Actions |
-   | 80 (HTTP) | `0.0.0.0/0` | Aplicación (nginx) |
-   | 443 (HTTPS) | `0.0.0.0/0` | Solo si habilitas TLS |
-
-   \* El SSH queda protegido solo por la llave. Los runners de GitHub usan IPs variables; si restringes el 22 a tu IP, el despliegue automático fallará (alternativa más segura: AWS Systems Manager).
-   **No abras** los puertos 4000, 4444, 5432 ni 15442: la API y la base de datos son privadas.
-3. **Elastic IP**: asígnala a la instancia para que la IP no cambie al reiniciar.
-
-### 5.2 Preparar el servidor (una sola vez)
+- **Reglas de Firewall / Security Group:** habilitar únicamente puertos `22` (SSH), `80` (HTTP) y `443` (HTTPS). Mantener cerrados `4000`, `4444`, `5432` y `15442`.
+- **Instalación base en el servidor:**
 
 ```bash
-ssh -i vm.pem ubuntu@<ELASTIC_IP>
-
-# Docker y git
 sudo apt update && sudo apt -y upgrade
 sudo apt install -y docker.io docker-compose-v2 git
 sudo systemctl enable --now docker
-sudo usermod -aG docker ubuntu
-exit   # vuelve a conectarte para aplicar el grupo docker
+sudo usermod -aG docker $USER
 ```
 
 ```bash
-# Código (compose + scripts SQL de inicialización)
 git clone https://github.com/SolgreyDuocUC/CuidartePlus.git ~/CuidartePlus
 cd ~/CuidartePlus
 
-# Variables de entorno de producción
 cp .env.example .env
 sed -i "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$(openssl rand -hex 24)|" .env
 sed -i "s|^JWT_SECRET=.*|JWT_SECRET=$(openssl rand -hex 32)|" .env
 sed -i "s|^PORT_FRONTEND=.*|PORT_FRONTEND=80|" .env
-sed -i "s|^FRONTEND_URL=.*|FRONTEND_URL=http://<ELASTIC_IP>|" .env
+sed -i "s|^FRONTEND_URL=.*|FRONTEND_URL=http://<IP_PUBLICA_O_DOMINIO>|" .env
 chmod 600 .env
 
 mkdir -p BACKEND/uploads/documentos
 ```
 
-> Si el repositorio es **privado**, agrega una *Deploy key* de solo lectura (GitHub → Settings → Deploy keys) y clona por SSH.
-
-### 5.3 Configurar GitHub
-
-En **Settings → Secrets and variables → Actions**:
-
-| Tipo | Nombre | Valor |
-|---|---|---|
-| Secret | `EC2_HOST` | Elastic IP o DNS público |
-| Secret | `EC2_USER` | `ubuntu` |
-| Secret | `EC2_SSH_KEY` | Contenido completo del archivo `.pem` |
-| Variable | `DEPLOY_ENABLED` | `true` |
-| Variable | `DEPLOY_PATH` | *(opcional)* por defecto `~/CuidartePlus` |
-
-Crea además el entorno **`production`** (Settings → Environments). Ahí puedes exigir una aprobación manual antes de cada despliegue.
-
-### 5.4 Desplegar
-
-Cada **push a `main`** construye las imágenes, las publica en GHCR y las despliega en EC2. También puedes lanzarlo manualmente desde **Actions → Build & Deploy Cuidarte+ → Run workflow**.
-
-Despliegue manual en el servidor (sin CI):
+### 5.2 Verificación y operación en servidor
 
 ```bash
-cd ~/CuidartePlus
-git pull
-echo <GITHUB_PAT_read:packages> | docker login ghcr.io -u <usuario> --password-stdin
-docker compose -f docker-compose.yml -f docker-compose.prod.yml pull
-docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --no-build
-```
+docker compose ps                         # Verificar contenedores en estado healthy / running
+curl -s http://localhost/api/             # Debe responder {"name":"cuidarteplus","status":"ok"}
+sudo ss -tlnp | grep -E '5432|4000'       # Sin salida: confirma aislamiento de BD y API
 
-La aplicación queda disponible en `http://<ELASTIC_IP>/` y la API en `http://<ELASTIC_IP>/api/`.
-
-### 5.5 Verificación
-
-```bash
-docker compose ps                         # todos "healthy" / "running"
-curl -s http://localhost/api/             # {"name":"cuidarteplus","status":"ok"}
-sudo ss -tlnp | grep -E '5432|4000'       # no debe aparecer nada: BD y API son privadas
-```
-
-### 5.6 Operación
-
-```bash
-# Logs
-docker compose logs -f cuidarteplus-backend-ev
-
-# Respaldo de la base de datos
+# Respaldo de base de datos
 docker exec cuidarteplus-postgres-ev pg_dump -U postgres cuidarteplus | gzip > backup_$(date +%F).sql.gz
-
-# Restaurar
-gunzip -c backup_AAAA-MM-DD.sql.gz | docker exec -i cuidarteplus-postgres-ev psql -U postgres cuidarteplus
 ```
-
-**HTTPS (recomendado antes de usar datos reales):** apunta un dominio a la Elastic IP y termina TLS con un Application Load Balancer + AWS Certificate Manager, o con Certbot (Let's Encrypt) delante de nginx.
 
 ---
 
 ## 6. Integración y despliegue continuo (GitHub Actions)
 
-Archivo: [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)
+Archivo: [.github/workflows/deploy.yml](.github/workflows/deploy.yml)
 
-| Job | Disparador | Qué hace |
+| Job | Disparador | Descripción |
 |---|---|---|
-| `build` | push y PR a `main` | Construye las imágenes `backend` y `frontend`. En `main` las publica en `ghcr.io/solgreyduocuc/cuidarteplus-{backend,frontend}` con las etiquetas `latest` y `<sha>`. |
-| `deploy` | push a `main` con `DEPLOY_ENABLED=true` | Se conecta por SSH a EC2, actualiza el repositorio, descarga las imágenes del commit y reinicia los servicios. |
-
-Para volver a una versión anterior, despliega un SHA previo:
-
-```bash
-IMAGE_TAG=<sha_anterior> docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --no-build
-```
+| `sast_and_secrets` | Push y PR a `deploy` | Escaneo de secretos (Gitleaks), verificación sin `.env`, `node -c`, ESLint y build Vite. |
+| `ephemeral_qa_and_dast` | Tras `sast_and_secrets` | Levanta stack efímero Docker con datos sanitizados, valida SLA `< 300 ms` y ejecuta OWASP ZAP Baseline. |
+| `build` | Push a `deploy` | Construye las imágenes `backend` y `frontend` y las publica en `ghcr.io` etiquetadas con `latest` y `<sha>`. |
+| `deploy` | Push con `DEPLOY_ENABLED=true` | Conecta por SSH al VPS remoto, descarga las imágenes verificadas del commit y reinicia los servicios sin compilar en el host. |
 
 ---
 
 ## 7. Guía para desarrolladores
 
-### 7.1 Requisitos
-
-- Git
-- Docker Desktop (o Docker Engine + Compose v2)
-- Node.js 20+ (solo para desarrollo sin Docker)
-
-### 7.2 Primer uso
+### 7.1 Levantar el entorno con Docker
 
 ```bash
-git clone https://github.com/SolgreyDuocUC/CuidartePlus.git
-cd CuidartePlus
-cp .env.example .env              # completa POSTGRES_PASSWORD y JWT_SECRET
-```
-
-### 7.3 Levantar con Docker
-
-```bash
-# Como en producción: solo se expone el frontend
+# Modo estándar (solo expone frontend en http://localhost:3333)
 docker compose up -d --build
-#   App: http://localhost:3333     API: http://localhost:3333/api/
 
-# Modo análisis (SAST/DAST, clientes SQL, Swagger directo)
+# Modo análisis SAST/DAST (expone API en 127.0.0.1:4444/docs y BD en 127.0.0.1:15442)
 docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
-#   API:     http://127.0.0.1:4444  (Swagger en /docs)
-#   BD:      127.0.0.1:15442  db=cuidarteplus  usuario=postgres  pass=<POSTGRES_PASSWORD>
 
-# Detener / borrar también los datos
+# Detener servicios (agregar -v para reiniciar volumen de base de datos)
 docker compose down
-docker compose down -v
 ```
 
-> El script SQL inicial solo se ejecuta cuando el volumen está vacío. Si cambias `POSTGRES_PASSWORD` con un volumen existente, ejecuta `docker compose down -v` (**borra los datos**) o cambia la contraseña dentro de PostgreSQL.
+### 7.2 Análisis estático local (SonarQube)
 
-### 7.4 Levantar sin Docker
-
-```bash
-# Backend (requiere un PostgreSQL local con BACKEND/sql/init.sql cargado)
-cd BACKEND
-cp .env.example .env              # ajusta DATABASE_URL y JWT_SECRET
-npm ci
-npm run dev                       # http://localhost:4000  (Swagger: /docs)
-
-# Frontend
-cd FRONTEND
-cp .env.example .env              # VITE_API_URL=http://localhost:4000
-npm ci
-npm run dev                       # http://localhost:5173
-npm run lint
-```
-
-### 7.5 Flujo de trabajo
-
-1. Crea una rama desde `main`: `git checkout -b feature/<descripcion>`.
-2. Haz commits pequeños y descriptivos.
-3. Antes de abrir el PR: `npm run lint` en `FRONTEND`, prueba la app con Docker y revisa que no haya secretos (`git diff --staged`).
-4. Abre un pull request hacia `main`; el pipeline debe quedar en verde.
-5. Al hacer merge, el despliegue a EC2 es automático.
-
-### 7.6 Reglas de seguridad para el equipo
-
-- **Nunca** subir `.env`, llaves `.pem`, tokens ni contraseñas. Usa `.env.example` para documentar variables nuevas.
-- No publicar puertos de la base de datos ni de la API en `docker-compose.yml`; para análisis local usa `docker-compose.dev.yml` (ligado a `127.0.0.1`).
-- Revisar las dependencias con `npm audit` antes de agregar paquetes.
-- Reportar vulnerabilidades como issue con la etiqueta `security`, sin incluir datos sensibles.
+El repositorio incluye `docker-compose.sonar.yml`, `sonar-project.properties` y los scripts `run-sonar-scanner.ps1` / `run-sonar-scanner.bat` para ejecutar inspección estática de calidad de código en backend y frontend antes de integrar cambios.
 
 ---
 
-## 8. Herramientas de QA y Seguridad
+## 8. Aseguramiento de Calidad (QA) y Seguridad (DAST / UI)
 
-El proyecto cuenta con dos complementos principales para aseguramiento de calidad (QA) y pruebas de seguridad (DAST):
+El proyecto integra pruebas funcionales automatizadas, escaneo dinámico de vulnerabilidades, auditoría de sesión JWT, evaluación dinámica de interfaz y un pipeline de Quality Gates.
 
-### 8.1 Pruebas automatizadas (Selenium + Cucumber)
+### 8.1 Pruebas funcionales y SLA automatizadas (Selenium + Cucumber)
 
-Las pruebas funcionales, normativas y de rendimiento viven en la rama `QA` dentro de `QA/` (proyecto Maven con Java 21, Selenium 4.25.0 y Cucumber 7.18.1):
-
-- **Features Gherkin:** `QA/src/test/resources/features/` (`funcionales/`, `normativas/`, `rendimiento/`).
+Ubicadas en `QA/` (proyecto Maven con Java 21, Selenium 4.25.0 y Cucumber 7.18.1):
+- **Escenarios Gherkin:** `QA/src/test/resources/features/` (`funcionales/`, `normativas/`, `rendimiento/`).
 - **Step Definitions:** `QA/src/test/java/steps/CuidarteSteps.java`.
-- **Runner y reportes:** `QA/src/test/java/runner/TestRunner.java` (genera `QA/target/cucumber-reports/report.html`, `cucumber.json` y `cucumber-results.xml`).
-- **Evidencias:** `QA/evidencias/` almacena capturas automáticas ante fallos UI (`FAIL_<escenario>.png`) y reportes de seguridad.
-
-Ejecución desde terminal (en `QA/`):
+- **Runner y reportes:** `QA/src/test/java/runner/TestRunner.java` → genera `QA/target/cucumber-reports/report.html`, `cucumber.json` y `cucumber-results.xml`.
+- **Evidencias:** `QA/evidencias/` guarda capturas automáticas ante fallos (`FAIL_<escenario>.png`).
 
 ```bash
+cd QA
 mvn test
 ```
 
 ### 8.2 Análisis DAST y Proxy de Auditoría (`docker-compose.security.yml`)
 
-El archivo `docker-compose.security.yml` levanta **OWASP ZAP** y **Caido Proxy** conectados a la red `cuidarteplus-public` para auditar la aplicación sin alterar el entorno de producción.
-
-#### 1) Descargar imágenes
+Levanta OWASP ZAP y Caido Proxy conectados a la red `cuidarteplus-public`:
 
 ```bash
 docker compose -f docker-compose.security.yml pull
+docker compose -f docker-compose.yml -f docker-compose.dev.yml -f docker-compose.security.yml up -d
 ```
 
-#### 2) Levantar la aplicación junto a ZAP y Caido
+**Servicios disponibles:**
+- Frontend (Nginx): `http://localhost:3333`
+- Backend API (Swagger): `http://127.0.0.1:4444/docs`
+- OWASP ZAP API Daemon: `http://localhost:8090` (`cuidarte-zap`)
+- Caido Proxy Web UI: `http://localhost:8085` (`cuidarte-caido`)
 
-Para pruebas locales exponiendo también la API en `127.0.0.1:4444`:
+**1) Escaneo automatizado con OWASP ZAP vía API (puerto `8090`)**  
+Esperar ~20 segundos tras levantar los contenedores para que el demonio Java de ZAP termine de iniciar:
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.dev.yml -f docker-compose.security.yml up -d
-docker ps
+# Iniciar rastreo (Spider) contra el contenedor web en la red Docker (o URL desplegada)
+curl -H "Host: localhost:8080" "http://localhost:8090/JSON/spider/action/scan/?url=http://cuidarteplus-web"
+
+# Exportar reporte HTML auditable directamente en QA/evidencias/
+curl -H "Host: localhost:8080" "http://localhost:8090/OTHER/core/other/htmlreport/" -o QA/evidencias/reporte_zap.html
 ```
 
-Servicios disponibles:
-- **Frontend (nginx):** `http://localhost:3333`
-- **Backend API (Swagger):** `http://127.0.0.1:4444/docs`
-- **OWASP ZAP Daemon/API:** `http://localhost:8090` (`cuidarte-zap`)
-- **Caido Proxy Web UI:** `http://localhost:8085` (`cuidarte-caido`)
+**2) Auditoría de sesión y Replay JWT con Caido Proxy (puerto `8085`)**
+1. Abrir `http://localhost:8085` y configurar el proxy `127.0.0.1:8085` en el navegador o cliente HTTP.
+2. Capturar una petición autenticada con `Authorization: Bearer <token>` hacia `/api/`.
+3. Cerrar sesión (*Logout*) en la aplicación y ejecutar *Replay* en Caido para verificar el rechazo del token revocado (`HTTP 401 Unauthorized`) y el bloqueo por límite de intentos (`HTTP 429`).
 
-#### 3) Ejecutar escaneo con OWASP ZAP vía API (puerto 8090)
+### 8.3 Evaluación dinámica de interfaz (UX, Accesibilidad y Rendimiento UI)
 
-Como el contenedor `cuidarte-zap` corre en modo *daemon* (`zap.sh -daemon`) con la API expuesta en `http://localhost:8090`, evita usar `zap-baseline.py` (que entra en conflicto con permisos internos de `/home/zap/`) y lanza el rastreo y descarga del reporte directamente con `curl` desde la raíz del proyecto.
+Sobre `http://localhost:3333` utilizando Chrome DevTools y almacenando evidencias en `QA/evidencias/`:
+- **Auditoría Lighthouse (WCAG 2.1 y Rendimiento):** ejecutar análisis en pestaña *Lighthouse* (Desktop y Mobile) verificando puntaje de Accesibilidad >= 90 y buenas prácticas de seguridad.
+- **Validación Responsiva Multidispositivo:** verificar vistas de autenticación, registro clínico y consultas en resoluciones móvil (`390×844`) y tablet (`820×1180`) sin desbordes horizontales.
+- **Verificación de latencia en red (`< 300 ms`):** inspeccionar peticiones Fetch/XHR en la pestaña *Network* validando tiempos de respuesta bajo el umbral de `300 ms` y protección de rutas privadas ante usuarios sin sesión.
 
-> **Importante:** espera ~20 segundos tras levantar los contenedores para que el demonio Java de ZAP termine de iniciar (puedes comprobarlo con `curl -s -H "Host: localhost:8080" http://localhost:8090/JSON/core/view/version/` o `docker ps`). Se envía `-H "Host: localhost:8080"` porque ZAP escucha en el puerto `8080` dentro del contenedor.
-
-1. **Iniciar el rastreo (*Spider*) vía API** (devuelve `{"scan":"0"}`; espera ~15 segundos a que termine):
-
-   ```bash
-   # Contra el servidor desplegado:
-   curl -H "Host: localhost:8080" "http://localhost:8090/JSON/spider/action/scan/?url=http://cuidarteplus.duckdns.org"
-
-   # O contra el frontend local en la red Docker:
-   curl -H "Host: localhost:8080" "http://localhost:8090/JSON/spider/action/scan/?url=http://cuidarteplus-web"
-   ```
-
-2. **Descargar el reporte HTML directamente a `QA/evidencias/`**:
-
-   ```bash
-   curl -H "Host: localhost:8080" "http://localhost:8090/OTHER/core/other/htmlreport/" -o QA/evidencias/reporte_zap.html
-   ```
-
-   Abre `QA/evidencias/reporte_zap.html` en tu navegador para revisar las alertas de cabeceras y rutas detectadas.
-
-#### 4) Interceptar y auditar JWT con Caido Proxy
-
-1. Abre `http://localhost:8085` en tu navegador para acceder a la interfaz de **Caido**.
-2. Configura tu navegador o cliente HTTP (Postman/cURL) con el proxy `127.0.0.1:8085`.
-3. Captura una petición autenticada con la cabecera `Authorization: Bearer <token>` hacia `http://localhost:4444` (o `http://localhost:3333/api`).
-4. Usa la función **Replay** de Caido tras cerrar sesión en la aplicación para verificar si el token sigue siendo aceptado por la API.
-
-#### 5) Detener los contenedores de seguridad
+Detener los contenedores de seguridad al finalizar:
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.dev.yml -f docker-compose.security.yml down
 ```
 
-### 8.3 Pipeline de Quality Gates con Jenkins (`Jenkinsfile`)
+### 8.4 Pipeline de Quality Gates con Jenkins (`Jenkinsfile`)
 
-El archivo `Jenkinsfile` en la raíz define el pipeline de 5 etapas (*SAST & Secret Scan → Build Efímero Docker → Pruebas BDD Selenium/Cucumber → DAST OWASP ZAP → Promoción a GitHub Actions*).
+El archivo `Jenkinsfile` orquesta las 5 etapas de control con política *Fail-Fast* (*SAST & Secret Scan* → *Build Efímero Docker* → *Pruebas BDD Selenium/Cucumber* → *DAST OWASP ZAP* → *Promoción a GitHub Actions*):
 
-#### 1) Levantar Jenkins en Docker (puerto 8088)
+```powershell
+# En PowerShell (desde la raíz del proyecto):
+docker run -d --name cuidarte-jenkins -p 8088:8080 -p 50000:50000 -v "${PWD}":/var/jenkins_home/workspace/cuidarteplus jenkins/jenkins:lts-jdk17
 
-Se usa el puerto `8088` para no interferir con **Caido** (`8085`) ni con **OWASP ZAP** (`8090`):
-
-```bash
-# En CMD de Windows (desde la raíz del proyecto):
-docker run -d --name cuidarte-jenkins -p 8088:8080 -p 50000:50000 -v "%cd%":/var/jenkins_home/workspace/cuidarteplus jenkins/jenkins:lts-jdk17
-```
-
-*(En PowerShell reemplaza `"%cd%"` por `"${PWD}"`.)* Verifica con `docker ps` que `cuidarte-jenkins` esté activo en el puerto `8088`.
-
-#### 2) Obtener contraseña inicial y configurar el Pipeline
-
-Espera ~20 segundos a que arranque y obtén la clave inicial:
-
-```bash
+# Obtener contraseña inicial de administrador
 docker exec cuidarte-jenkins cat /var/jenkins_home/secrets/initialAdminPassword
 ```
 
