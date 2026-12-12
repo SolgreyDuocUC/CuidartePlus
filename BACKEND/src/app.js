@@ -15,6 +15,7 @@ const documentosRoutes = require("./routes/documentos");
 const tipoExamenRoutes = require("./routes/tipo-examen");
 const auditRoutes = require("./routes/audit");
 const rolesRoutes = require("./routes/roles");
+const errorHandler = require("./middleware/errorHandler");
 
 const app = express();
 
@@ -42,11 +43,11 @@ app.get("/openapi.json", (req, res) => {
   res.json(openapi);
 });
 
-app.use("/files/documentos", express.static(uploadsDir));
-
 app.get("/", (req, res) => {
   res.json({ name: "cuidarteplus", status: "ok" });
 });
+
+app.use(errorHandler);
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {

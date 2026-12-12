@@ -26,7 +26,11 @@ export const registerUserSchema = yup.object().shape({
   contrasena_hash: yup
     .string()
     .required("La contraseña es requerida")
-    .min(6, "La contraseña debe tener al menos 6 caracteres"),
+    .min(12, "La contraseña debe tener al menos 12 caracteres")
+    .matches(/[A-Z]/, "La contraseña debe incluir al menos una letra mayúscula")
+    .matches(/[a-z]/, "La contraseña debe incluir al menos una letra minúscula")
+    .matches(/[0-9]/, "La contraseña debe incluir al menos un número")
+    .matches(/[^A-Za-z0-9]/, "La contraseña debe incluir al menos un símbolo"),
 });
 
 export const registerEmpresaSchema = yup.object().shape({

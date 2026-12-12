@@ -1,11 +1,23 @@
 const yup = require("yup");
+const { isValidRut } = require("../utils/rut");
+
+const emptyToUndefined = (value, originalValue) =>
+  originalValue === "" || originalValue === null ? undefined : value;
 
 const pacienteSchema = yup.object().shape({
   // Información personal
   rut: yup
     .string()
     .required("El RUT es requerido")
-    .matches(/^([0-9]{1,2}(\.[0-9]{3})*-[0-9kK]|[0-9]+-[0-9kK])$/, "El RUT debe tener formato válido (ej: 12.345.678-9 o 12345678-9)"),
+    .matches(
+      /^([0-9]{1,2}(\.[0-9]{3})*-[0-9kK]|[0-9]+-[0-9kK])$/,
+      "El RUT debe tener formato válido (ej: 12.345.678-9 o 12345678-9)"
+    )
+    .test(
+      "valid-rut-mod11",
+      "El RUN/RUT ingresado no es válido (dígito verificador incorrecto)",
+      (value) => !value || isValidRut(value)
+    ),
   primer_nombre: yup
     .string()
     .required("El primer nombre es requerido")
@@ -34,6 +46,7 @@ const pacienteSchema = yup.object().shape({
     .optional(),
   estado_civil: yup
     .string()
+    .transform(emptyToUndefined)
     .oneOf(["soltero", "casado", "divorciado", "viudo", "union_libre"], "Estado civil inválido")
     .optional(),
   // Información de contacto
@@ -73,6 +86,7 @@ const pacienteSchema = yup.object().shape({
   // Información médica
   grupo_sanguineo: yup
     .string()
+    .transform(emptyToUndefined)
     .oneOf(["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"], "Grupo sanguíneo inválido")
     .optional(),
   alergias: yup
@@ -96,7 +110,13 @@ const pacienteSchema = yup.object().shape({
 const updatePacienteSchema = pacienteSchema.shape({
   rut: yup
     .string()
+    .transform(emptyToUndefined)
     .matches(/^([0-9]{1,2}(\.[0-9]{3})*-[0-9kK]|[0-9]+-[0-9kK])$/, "El RUT debe tener formato válido (ej: 12.345.678-9 o 12345678-9)")
+    .test(
+      "valid-rut-mod11",
+      "El RUN/RUT ingresado no es válido (dígito verificador incorrecto)",
+      (value) => !value || isValidRut(value)
+    )
     .optional(),
   primer_nombre: yup
     .string()

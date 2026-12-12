@@ -1,26 +1,24 @@
 const express = require("express");
 const { pool } = require("../db");
-const jwt = require("jsonwebtoken");
 const validate = require("../middleware/validate");
+const { getUserFromAuthHeader } = require("../middleware/auth");
 const { createUserSchema, updateUserSchema } = require("../validations/users");
 
 const router = express.Router();
-const JWT_SECRET = process.env.JWT_SECRET || "inseguro";
 
-function getUserFromAuthHeader(req) {
-  const auth = req.headers.authorization || "";
-  if (!auth.startsWith("Bearer ")) return null;
-  try {
-    const token = auth.substring(7);
-    const decoded = jwt.verify(token, JWT_SECRET);
-    return decoded;
-  } catch (error) {
-    console.error(error);
-    return null;
-  }
+async function isSystemAdmin(usuarioId) {
+  const rolesResult = await pool.query(
+    `SELECT r.nombre
+     FROM usuario_roles ur
+     JOIN roles r ON r.id = ur.rol_id
+     WHERE ur.usuario_id = $1`,
+    [usuarioId]
+  );
+  const roles = rolesResult.rows.map((r) => r.nombre);
+  return roles.includes("admin") || roles.includes("administrador");
 }
 
-router.post("/", validate(createUserSchema), async (req, res) => {
+router.post("/", validate(createUserSchema), async (req, res, next) => {
   const { nombre_usuario, contrasena_hash, correo, rol_id } = req.body;
   try {
     const authUser = getUserFromAuthHeader(req);
@@ -28,6 +26,13 @@ router.post("/", validate(createUserSchema), async (req, res) => {
       return res.status(401).json({
         error: "No autorizado",
         glosa: "Token inválido",
+      });
+    }
+
+    if (!(await isSystemAdmin(authUser.usuarioId))) {
+      return res.status(403).json({
+        error: "No autorizado",
+        glosa: "Solo los administradores pueden crear usuarios",
       });
     }
 
@@ -63,21 +68,24 @@ router.post("/", validate(createUserSchema), async (req, res) => {
 
     res.status(201).json(newUser);
   } catch (err) {
-    console.error(err);
-    res.status(500).json({
-      error: "Error al crear usuario",
-      glosa: err.message || err.toString(),
-    });
+    next(err);
   }
 });
 
-router.get("/", async (req, res) => {
+router.get("/", async (req, res, next) => {
   try {
     const authUser = getUserFromAuthHeader(req);
     if (!authUser) {
       return res.status(401).json({
         error: "No autorizado",
         glosa: "Token inválido",
+      });
+    }
+
+    if (!(await isSystemAdmin(authUser.usuarioId))) {
+      return res.status(403).json({
+        error: "No autorizado",
+        glosa: "Solo los administradores pueden crear usuarios",
       });
     }
 
@@ -129,21 +137,24 @@ router.get("/", async (req, res) => {
 
     res.json(result.rows);
   } catch (err) {
-    console.error(err);
-    res.status(500).json({
-      error: "Error al listar usuarios",
-      glosa: err.message || err.toString(),
-    });
+    next(err);
   }
 });
 
-router.get("/:id", async (req, res) => {
+router.get("/:id", async (req, res, next) => {
   try {
     const authUser = getUserFromAuthHeader(req);
     if (!authUser) {
       return res.status(401).json({
         error: "No autorizado",
         glosa: "Token inválido",
+      });
+    }
+
+    if (!(await isSystemAdmin(authUser.usuarioId))) {
+      return res.status(403).json({
+        error: "No autorizado",
+        glosa: "Solo los administradores pueden crear usuarios",
       });
     }
 
@@ -189,24 +200,12 @@ router.get("/:id", async (req, res) => {
     }
 
     // Si no tiene empresaId, usar lógica de usuario_roles (sistema médico)
-    // Verificar que el usuario solo pueda ver sus propios datos o sea admin/medico
-    const userRolesResult = await pool.query(
-      `SELECT r.nombre 
-       FROM usuario_roles ur
-       JOIN roles r ON r.id = ur.rol_id
-       WHERE ur.usuario_id = $1`,
-      [authUser.usuarioId]
-    );
-    const userRoles = userRolesResult.rows.map((r) => r.nombre);
-    const isAdminOrMedico =
-      userRoles.includes("admin") || userRoles.includes("medico");
-    const isPaciente = userRoles.includes("paciente") && !isAdminOrMedico;
-
-    // Si es paciente, solo puede ver sus propios datos
-    if (isPaciente && Number(authUser.usuarioId) !== Number(req.params.id)) {
+    // Solo admin puede ver otros usuarios; médico y paciente solo su propio usuario
+    const isAdmin = await isSystemAdmin(authUser.usuarioId);
+    if (!isAdmin && Number(authUser.usuarioId) !== Number(req.params.id)) {
       return res.status(403).json({
         error: "No autorizado",
-        glosa: "Solo puede ver sus propios datos",
+        glosa: "Solo los administradores pueden ver otros usuarios",
       });
     }
 
@@ -235,15 +234,11 @@ router.get("/:id", async (req, res) => {
 
     res.json(usuario);
   } catch (err) {
-    console.error(err);
-    res.status(500).json({
-      error: "Error al obtener usuario",
-      glosa: err.message || err.toString(),
-    });
+    next(err);
   }
 });
 
-router.put("/:id", validate(updateUserSchema), async (req, res) => {
+router.put("/:id", validate(updateUserSchema), async (req, res, next) => {
   const { nombre_usuario, contrasena_hash, correo, rol_id } = req.body;
   try {
     const authUser = getUserFromAuthHeader(req);
@@ -251,6 +246,13 @@ router.put("/:id", validate(updateUserSchema), async (req, res) => {
       return res.status(401).json({
         error: "No autorizado",
         glosa: "Token inválido",
+      });
+    }
+
+    if (!(await isSystemAdmin(authUser.usuarioId))) {
+      return res.status(403).json({
+        error: "No autorizado",
+        glosa: "Solo los administradores pueden crear usuarios",
       });
     }
 
@@ -272,11 +274,7 @@ router.put("/:id", validate(updateUserSchema), async (req, res) => {
       rol_id,
     });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({
-      error: "Error al actualizar usuario",
-      glosa: err.message || err.toString(),
-    });
+    next(err);
   }
 });
 
@@ -426,11 +424,7 @@ async function updateUsuarioEmpresa(
 
     res.json(usuarioResult.rows[0]);
   } catch (err) {
-    console.error(err);
-    res.status(500).json({
-      error: "Error al actualizar usuario",
-      glosa: err.message || err.toString(),
-    });
+    throw err;
   }
 }
 
@@ -441,38 +435,9 @@ async function updateUsuarioSistemaMedico(
   { nombre_usuario, contrasena_hash, correo, rol_id }
 ) {
   try {
-    // Obtener roles del usuario autenticado
-    const userRolesResult = await pool.query(
-      `SELECT r.nombre 
-       FROM usuario_roles ur
-       JOIN roles r ON r.id = ur.rol_id
-       WHERE ur.usuario_id = $1`,
-      [authUser.usuarioId]
-    );
-    const userRoles = userRolesResult.rows.map((r) => r.nombre);
-    const isAdmin = userRoles.includes("admin") || userRoles.includes("administrador");
-    const isAdminOrMedico =
-      userRoles.includes("admin") || userRoles.includes("administrador") || userRoles.includes("medico");
-    const isPaciente = userRoles.includes("paciente") && !isAdminOrMedico;
+    const isAdmin = await isSystemAdmin(authUser.usuarioId);
 
-    // Si es paciente, solo puede actualizar sus propios datos y no puede cambiar el rol
-    if (isPaciente) {
-      if (Number(authUser.usuarioId) !== Number(req.params.id)) {
-        return res.status(403).json({
-          error: "No autorizado",
-          glosa: "Solo puede actualizar sus propios datos",
-        });
-      }
-      if (rol_id !== undefined) {
-        return res.status(403).json({
-          error: "No autorizado",
-          glosa: "No puede cambiar su rol",
-        });
-      }
-    }
-
-    // Si es admin, puede editar cualquier usuario
-    // Si no es admin, solo puede editar sus propios datos (ya verificado arriba para pacientes)
+    // Si no es admin, solo puede editar sus propios datos y no puede cambiar su rol
     if (!isAdmin && Number(authUser.usuarioId) !== Number(req.params.id)) {
       return res.status(403).json({
         error: "No autorizado",
@@ -480,11 +445,10 @@ async function updateUsuarioSistemaMedico(
       });
     }
 
-    // Si no es admin o médico, no puede cambiar roles de otros usuarios
-    if (rol_id !== undefined && !isAdminOrMedico) {
+    if (rol_id !== undefined && !isAdmin) {
       return res.status(403).json({
         error: "No autorizado",
-        glosa: "No tiene permisos para cambiar roles",
+        glosa: "Solo los administradores pueden cambiar roles",
       });
     }
 
@@ -518,8 +482,8 @@ async function updateUsuarioSistemaMedico(
         return res.status(404).json({ error: "No encontrado" });
     }
 
-    // Actualizar rol si se proporciona y tiene permisos
-    if (rol_id !== undefined && isAdminOrMedico) {
+    // Actualizar rol si se proporciona y es administrador
+    if (rol_id !== undefined && isAdmin) {
       // Eliminar roles existentes
       await pool.query(`DELETE FROM usuario_roles WHERE usuario_id = $1`, [
         req.params.id,
@@ -560,16 +524,27 @@ async function updateUsuarioSistemaMedico(
 
     res.json(usuarioResult.rows[0]);
   } catch (err) {
-    console.error(err);
-    res.status(500).json({
-      error: "Error al actualizar usuario",
-      glosa: err.message || err.toString(),
-    });
+    throw err;
   }
 }
 
-router.delete("/:id", async (req, res) => {
+router.delete("/:id", async (req, res, next) => {
   try {
+    const authUser = getUserFromAuthHeader(req);
+    if (!authUser) {
+      return res.status(401).json({
+        error: "No autorizado",
+        glosa: "Token inválido",
+      });
+    }
+
+    if (!(await isSystemAdmin(authUser.usuarioId))) {
+      return res.status(403).json({
+        error: "No autorizado",
+        glosa: "Solo los administradores pueden eliminar usuarios",
+      });
+    }
+
     const result = await pool.query(
       "DELETE FROM usuarios WHERE id=$1 RETURNING *",
       [req.params.id]
@@ -577,22 +552,17 @@ router.delete("/:id", async (req, res) => {
     if (result.rows.length === 0)
       return res.status(404).json({ error: "No encontrado" });
 
-    const authUser = getUserFromAuthHeader(req);
     await pool.query(
       "INSERT INTO auditoria (usuario_id, accion) VALUES ($1, $2)",
       [
-        authUser?.nombreUsuario || null,
+        authUser.usuarioId,
         `USUARIOS_ELIMINAR: eliminó usuario ID ${req.params.id}`,
       ]
     );
 
     res.json({ deleted: true });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({
-      error: "Error al eliminar usuario",
-      glosa: err.message || err.toString(),
-    });
+    next(err);
   }
 });
 

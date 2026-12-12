@@ -93,12 +93,22 @@ export default function AuthProvider({ children }) {
     }
   };
 
-  const logout = () => {
+  const logout = async () => {
+    const currentToken = token || localStorage.getItem("token");
+    if (currentToken) {
+      await api
+        .post(
+          "/autenticacion/logout",
+          {},
+          { headers: { Authorization: `Bearer ${currentToken}` } }
+        )
+        .catch(() => {});
+    }
     setToken(null);
     setUser(null);
+    setAuthToken(null);
     localStorage.removeItem("token");
     localStorage.removeItem("user");
-    // No eliminamos "role" porque ya no se guarda en localStorage
   };
 
   const value = useMemo(

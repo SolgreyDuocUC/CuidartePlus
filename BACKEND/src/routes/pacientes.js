@@ -1,23 +1,11 @@
 const express = require("express");
 const { pool } = require("../db");
-const jwt = require("jsonwebtoken");
 const validate = require("../middleware/validate");
+const { getUserFromAuthHeader } = require("../middleware/auth");
 const { parsePagination, setPaginationHeaders } = require("../utils/pagination");
 const { pacienteSchema, updatePacienteSchema } = require("../validations/pacientes");
 const { normalizeRut } = require("../utils/rut");
 const router = express.Router();
-const JWT_SECRET = process.env.JWT_SECRET || "inseguro";
-
-function getUserFromAuthHeader(req) {
-  const auth = req.headers.authorization || "";
-  if (!auth.startsWith("Bearer ")) return null;
-  try {
-    const token = auth.substring(7);
-    return jwt.verify(token, JWT_SECRET);
-  } catch {
-    return null;
-  }
-}
 
 function requireRole(req, allowedRoles) {
   const authUser = getUserFromAuthHeader(req);
@@ -45,7 +33,7 @@ function requireRole(req, allowedRoles) {
 }
 
 // Crear paciente (solo médico y admin)
-router.post("/", validate(pacienteSchema), async (req, res) => {
+router.post("/", validate(pacienteSchema), async (req, res, next) => {
   try {
     const authCheck = await requireRole(req, ["medico", "admin"]);
     if (authCheck.error) {
@@ -127,22 +115,18 @@ router.post("/", validate(pacienteSchema), async (req, res) => {
 
     res.status(201).json(result.rows[0]);
   } catch (err) {
-    console.error(err);
     if (err.code === "23505") {
       return res.status(400).json({
         error: "Error al crear paciente",
         glosa: "El RUT o email ya existe",
       });
     }
-    res.status(500).json({
-      error: "Error al crear paciente",
-      glosa: err.message || err.toString(),
-    });
+    next(err);
   }
 });
 
 // Listar pacientes (médico y admin)
-router.get("/", async (req, res) => {
+router.get("/", async (req, res, next) => {
   try {
     const authCheck = await requireRole(req, ["medico", "admin"]);
     if (authCheck.error) {
@@ -171,16 +155,12 @@ router.get("/", async (req, res) => {
 
     res.json(result.rows);
   } catch (err) {
-    console.error(err);
-    res.status(500).json({
-      error: "Error al listar pacientes",
-      glosa: err.message || err.toString(),
-    });
+    next(err);
   }
 });
 
 // Obtener paciente por ID (médico, admin y paciente - solo sus propios datos)
-router.get("/:id", async (req, res) => {
+router.get("/:id", async (req, res, next) => {
   try {
     const authUser = getUserFromAuthHeader(req);
     if (!authUser) {
@@ -247,16 +227,12 @@ router.get("/:id", async (req, res) => {
 
     res.json(result.rows[0]);
   } catch (err) {
-    console.error(err);
-    res.status(500).json({
-      error: "Error al obtener paciente",
-      glosa: err.message || err.toString(),
-    });
+    next(err);
   }
 });
 
 // Buscar paciente por RUT (público para pacientes)
-router.get("/buscar/rut/:rut", async (req, res) => {
+router.get("/buscar/rut/:rut", async (req, res, next) => {
   try {
     const { rut } = req.params;
     const normalizedRut = normalizeRut(rut);
@@ -274,16 +250,12 @@ router.get("/buscar/rut/:rut", async (req, res) => {
 
     res.json(result.rows[0]);
   } catch (err) {
-    console.error(err);
-    res.status(500).json({
-      error: "Error al buscar paciente",
-      glosa: err.message || err.toString(),
-    });
+    next(err);
   }
 });
 
 // Actualizar paciente (médico, admin y paciente - solo sus propios datos)
-router.put("/:id", validate(updatePacienteSchema), async (req, res) => {
+router.put("/:id", validate(updatePacienteSchema), async (req, res, next) => {
   try {
     const authUser = getUserFromAuthHeader(req);
     if (!authUser) {
@@ -385,18 +357,14 @@ router.put("/:id", validate(updatePacienteSchema), async (req, res) => {
 
     res.json(result.rows[0]);
   } catch (err) {
-    console.error(err);
-    res.status(500).json({
-      error: "Error al actualizar paciente",
-      glosa: err.message || err.toString(),
-    });
+    next(err);
   }
 });
 
-// Eliminar paciente (solo admin)
-router.delete("/:id", async (req, res) => {
+// Eliminar paciente (médico y admin)
+router.delete("/:id", async (req, res, next) => {
   try {
-    const authCheck = await requireRole(req, ["admin"]);
+    const authCheck = await requireRole(req, ["medico", "admin"]);
     if (authCheck.error) {
       return res.status(authCheck.status).json({
         error: authCheck.error,
@@ -423,11 +391,7 @@ router.delete("/:id", async (req, res) => {
 
     res.json({ deleted: true });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({
-      error: "Error al eliminar paciente",
-      glosa: err.message || err.toString(),
-    });
+    next(err);
   }
 });
 
