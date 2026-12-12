@@ -91,7 +91,7 @@ export default function UsuariosTabCreate({ onSuccess, onLoad }) {
         if (rolesFiltrados.length > 0 && !formik.values.rol_id) {
           formik.setFieldValue("rol_id", rolesFiltrados[0].id);
         }
-      } catch {
+      } catch (error) {
         console.error("Error al cargar roles:", error);
       }
     };
