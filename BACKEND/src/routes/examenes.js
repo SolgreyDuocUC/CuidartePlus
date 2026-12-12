@@ -2,7 +2,7 @@ const express = require("express");
 const { pool } = require("../db");
 const jwt = require("jsonwebtoken");
 const validate = require("../middleware/validate");
-const delayMiddleware = require("../middleware/delay");
+const { parsePagination, setPaginationHeaders } = require("../utils/pagination");
 const { examenMedicoSchema, updateExamenMedicoSchema } = require("../validations/examenes");
 const router = express.Router();
 const JWT_SECRET = process.env.JWT_SECRET || "inseguro";
@@ -43,7 +43,7 @@ function requireRole(req, allowedRoles) {
 }
 
 // Crear examen médico (solo médico y admin)
-router.post("/", delayMiddleware(5000), validate(examenMedicoSchema), async (req, res) => {
+router.post("/", validate(examenMedicoSchema), async (req, res) => {
   try {
     const authCheck = await requireRole(req, ["medico", "admin"]);
     if (authCheck.error) {
@@ -96,7 +96,7 @@ router.post("/", delayMiddleware(5000), validate(examenMedicoSchema), async (req
 });
 
 // Listar exámenes médicos (médico, admin y paciente)
-router.get("/", delayMiddleware(5000), async (req, res) => {
+router.get("/", async (req, res) => {
   try {
     const authUser = getUserFromAuthHeader(req);
     if (!authUser) {
@@ -125,20 +125,10 @@ router.get("/", delayMiddleware(5000), async (req, res) => {
       });
     }
 
-    let query = `
-      SELECT 
-        em.*,
-        tem.nombre AS tipo_examen_nombre,
-        p.rut AS paciente_rut,
-        p.primer_nombre AS paciente_primer_nombre,
-        p.apellido_paterno AS paciente_apellido_paterno,
-        p.apellido_materno AS paciente_apellido_materno
-       FROM examen_medico em
-       JOIN tipo_examen_medico tem ON tem.id = em.tipo_examen_medico_id
-       JOIN pacientes p ON p.id = em.paciente_id
-    `;
-    const queryParams = [];
-    let paramIndex = 1;
+    const { limit, offset, page } = parsePagination(req.query);
+
+    let whereClause = "";
+    const filterParams = [];
 
     // Si es paciente, filtrar solo sus exámenes
     if (userRoles.includes("paciente") && !userRoles.includes("medico") && !userRoles.includes("admin")) {
@@ -156,14 +146,42 @@ router.get("/", delayMiddleware(5000), async (req, res) => {
       }
 
       const pacienteId = pacienteResult.rows[0].id;
-      query += ` WHERE em.paciente_id = $${paramIndex}`;
-      queryParams.push(pacienteId);
-      paramIndex++;
+      whereClause = ` WHERE em.paciente_id = $1`;
+      filterParams.push(pacienteId);
     }
 
-    query += ` ORDER BY em.created_at DESC`;
+    const limitParamIndex = filterParams.length + 1;
+    const offsetParamIndex = filterParams.length + 2;
 
-    const result = await pool.query(query, queryParams);
+    const query = `
+      SELECT 
+        em.*,
+        tem.nombre AS tipo_examen_nombre,
+        p.rut AS paciente_rut,
+        p.primer_nombre AS paciente_primer_nombre,
+        p.apellido_paterno AS paciente_apellido_paterno,
+        p.apellido_materno AS paciente_apellido_materno
+       FROM examen_medico em
+       JOIN tipo_examen_medico tem ON tem.id = em.tipo_examen_medico_id
+       JOIN pacientes p ON p.id = em.paciente_id
+       ${whereClause}
+       ORDER BY em.created_at DESC
+       LIMIT $${limitParamIndex} OFFSET $${offsetParamIndex}
+    `;
+
+    const countQuery = `
+      SELECT COUNT(*)::int AS total
+      FROM examen_medico em
+      ${whereClause}
+    `;
+
+    const [result, countResult] = await Promise.all([
+      pool.query(query, [...filterParams, limit, offset]),
+      pool.query(countQuery, filterParams),
+    ]);
+
+    const total = countResult.rows[0]?.total || 0;
+    setPaginationHeaders(res, { total, page, limit });
 
     res.json(result.rows);
   } catch (err) {
@@ -327,7 +345,7 @@ router.get("/paciente/:paciente_id", async (req, res) => {
 });
 
 // Actualizar examen médico (médico y admin)
-router.put("/:id", delayMiddleware(5000), validate(updateExamenMedicoSchema), async (req, res) => {
+router.put("/:id", validate(updateExamenMedicoSchema), async (req, res) => {
   try {
     const authCheck = await requireRole(req, ["medico", "admin"]);
     if (authCheck.error) {

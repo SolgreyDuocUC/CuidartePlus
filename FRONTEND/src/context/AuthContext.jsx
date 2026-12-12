@@ -3,11 +3,32 @@ import { api, setAuthToken } from "../lib/api";
 import { AuthContext } from "./authContextInstance";
 import { jwtDecode } from "jwt-decode";
 
+function isTokenExpired(token) {
+  if (!token) return true;
+  try {
+    const decoded = jwtDecode(token);
+    if (!decoded?.exp) return false;
+    return decoded.exp * 1000 <= Date.now();
+  } catch {
+    return true;
+  }
+}
+
 export default function AuthProvider({ children }) {
-  const [token, setToken] = useState(
-    () => localStorage.getItem("token") || null
-  );
+  const [token, setToken] = useState(() => {
+    const stored = localStorage.getItem("token");
+    if (!stored || isTokenExpired(stored)) {
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+      return null;
+    }
+    return stored;
+  });
   const [user, setUser] = useState(() => {
+    const storedToken = localStorage.getItem("token");
+    if (!storedToken || isTokenExpired(storedToken)) {
+      return null;
+    }
     const u = localStorage.getItem("user");
     return u ? JSON.parse(u) : null;
   });
@@ -28,6 +49,16 @@ export default function AuthProvider({ children }) {
   useEffect(() => {
     setAuthToken(token);
   }, [token]);
+
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      setToken(null);
+      setUser(null);
+      setAuthToken(null);
+    };
+    window.addEventListener("auth:unauthorized", handleUnauthorized);
+    return () => window.removeEventListener("auth:unauthorized", handleUnauthorized);
+  }, []);
 
   const login = async ({ nombre_usuario, password }) => {
     setLoading(true);

@@ -2,7 +2,7 @@ const express = require("express");
 const { pool } = require("../db");
 const jwt = require("jsonwebtoken");
 const validate = require("../middleware/validate");
-const delayMiddleware = require("../middleware/delay");
+const { parsePagination, setPaginationHeaders } = require("../utils/pagination");
 const { pacienteSchema, updatePacienteSchema } = require("../validations/pacientes");
 const { normalizeRut } = require("../utils/rut");
 const router = express.Router();
@@ -142,7 +142,7 @@ router.post("/", validate(pacienteSchema), async (req, res) => {
 });
 
 // Listar pacientes (médico y admin)
-router.get("/", delayMiddleware(5000), async (req, res) => {
+router.get("/", async (req, res) => {
   try {
     const authCheck = await requireRole(req, ["medico", "admin"]);
     if (authCheck.error) {
@@ -152,12 +152,22 @@ router.get("/", delayMiddleware(5000), async (req, res) => {
       });
     }
 
-    const result = await pool.query(
-      `SELECT p.*, u.nombre_usuario 
-       FROM pacientes p
-       LEFT JOIN usuarios u ON u.id = p.usuario_id
-       ORDER BY p.id DESC`
-    );
+    const { limit, offset, page } = parsePagination(req.query);
+
+    const [result, countResult] = await Promise.all([
+      pool.query(
+        `SELECT p.*, u.nombre_usuario 
+         FROM pacientes p
+         LEFT JOIN usuarios u ON u.id = p.usuario_id
+         ORDER BY p.id DESC
+         LIMIT $1 OFFSET $2`,
+        [limit, offset]
+      ),
+      pool.query(`SELECT COUNT(*)::int AS total FROM pacientes`),
+    ]);
+
+    const total = countResult.rows[0]?.total || 0;
+    setPaginationHeaders(res, { total, page, limit });
 
     res.json(result.rows);
   } catch (err) {

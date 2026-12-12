@@ -43,12 +43,33 @@ api.interceptors.request.use(
 )
 
 // Interceptor para manejar errores y mostrar toasts
+let isHandlingUnauthorized = false
+
 api.interceptors.response.use(
   (response) => response,
   (error) => {
     // Si hay respuesta del servidor
     if (error.response) {
-      const { data } = error.response
+      const { status, data, config } = error.response
+      const isLoginRequest = config?.url?.includes('/autenticacion/login')
+
+      if (status === 401 && !isLoginRequest) {
+        localStorage.removeItem('token')
+        localStorage.removeItem('user')
+        delete api.defaults.headers.common.Authorization
+        window.dispatchEvent(new Event('auth:unauthorized'))
+
+        if (!isHandlingUnauthorized) {
+          isHandlingUnauthorized = true
+          toast.error('Sesión expirada o no autorizada', {
+            description: 'Por favor, inicia sesión nuevamente.',
+          })
+          setTimeout(() => {
+            isHandlingUnauthorized = false
+          }, 1500)
+        }
+        return Promise.reject(error)
+      }
       
       // Si el error tiene el formato esperado { error, glosa }
       if (data && data.error && data.glosa) {
