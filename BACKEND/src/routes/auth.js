@@ -4,10 +4,11 @@ const { pool } = require("../db");
 const validate = require("../middleware/validate");
 const { loginSchema, registerSchema } = require("../validations/auth");
 const { normalizeRut } = require("../utils/rut");
+const { extractBearerToken, getUserFromAuthHeader, revokeToken } = require("../middleware/auth");
 const router = express.Router();
 const JWT_SECRET = process.env.JWT_SECRET || "inseguro";
 
-router.post("/login", validate(loginSchema), async (req, res) => {
+router.post("/login", validate(loginSchema), async (req, res, next) => {
   const { nombre_usuario, password } = req.body;
   try {
     const result = await pool.query(
@@ -51,7 +52,7 @@ router.post("/login", validate(loginSchema), async (req, res) => {
         roles: roles
       },
       JWT_SECRET,
-      { expiresIn: "2h" }
+      { expiresIn: "30m" }
     );
 
     await pool.query(
@@ -61,14 +62,11 @@ router.post("/login", validate(loginSchema), async (req, res) => {
 
     res.json({ token });
   } catch (err) {
-    console.error(err);
-    res
-      .status(500)
-      .json({ error: "Error en login", glosa: err.message || err.toString() });
+    next(err);
   }
 });
 
-router.post("/registro", validate(registerSchema), async (req, res) => {
+router.post("/registro", validate(registerSchema), async (req, res, next) => {
   const { nombre_usuario, password, correo, rut } = req.body;
   try {
     // Normalizar RUT antes de procesar
@@ -151,17 +149,38 @@ router.post("/registro", validate(registerSchema), async (req, res) => {
       usuario: user,
     });
   } catch (err) {
-    console.error(err);
     if (err.code === "23505") {
       return res.status(400).json({
         error: "Error al registrar",
         glosa: "El nombre de usuario o correo ya existe",
       });
     }
-    res.status(500).json({
-      error: "Error al registrar",
-      glosa: err.message || err.toString(),
-    });
+    next(err);
+  }
+});
+
+router.post("/logout", async (req, res, next) => {
+  try {
+    const authUser = getUserFromAuthHeader(req);
+    const token = extractBearerToken(req);
+
+    if (!authUser || !token) {
+      return res.status(401).json({
+        error: "No autorizado",
+        glosa: "Token inválido o revocado",
+      });
+    }
+
+    revokeToken(token, authUser.exp);
+
+    await pool.query(
+      "INSERT INTO auditoria (usuario_id, accion) VALUES ($1, $2)",
+      [authUser.usuarioId, "LOGOUT: usuario cerró sesión"]
+    );
+
+    res.json({ message: "Sesión cerrada exitosamente" });
+  } catch (err) {
+    next(err);
   }
 });
 

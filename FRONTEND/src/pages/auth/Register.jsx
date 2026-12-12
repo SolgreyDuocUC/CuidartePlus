@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import bgRegistro from "../../assets/bg-registro.jpg";
 import * as yup from "yup";
 import { formatRut, RutFormat } from "@fdograph/rut-utilities";
-import { normalizeRut } from "../../lib/utils";
+import { normalizeRut, isValidRut } from "../../lib/utils";
 
 const registerSchema = yup.object().shape({
   nombre_usuario: yup
@@ -17,7 +17,11 @@ const registerSchema = yup.object().shape({
   password: yup
     .string()
     .required("La contraseña es requerida")
-    .min(6, "La contraseña debe tener al menos 6 caracteres"),
+    .min(12, "La contraseña debe tener al menos 12 caracteres")
+    .matches(/[A-Z]/, "La contraseña debe incluir al menos una letra mayúscula")
+    .matches(/[a-z]/, "La contraseña debe incluir al menos una letra minúscula")
+    .matches(/[0-9]/, "La contraseña debe incluir al menos un número")
+    .matches(/[^A-Za-z0-9]/, "La contraseña debe incluir al menos un símbolo"),
   correo: yup
     .string()
     .required("El correo es requerido")
@@ -25,7 +29,15 @@ const registerSchema = yup.object().shape({
     .max(255, "El correo no puede exceder 255 caracteres"),
   rut: yup
     .string()
+    .transform((value, originalValue) =>
+      originalValue === "" || originalValue === null ? undefined : value
+    )
     .matches(/^([0-9]{1,2}(\.[0-9]{3})*-[0-9kK]|[0-9]+-[0-9kK])$/, "El RUT debe tener formato válido (ej: 12.345.678-9 o 12345678-9)")
+    .test(
+      "valid-rut-mod11",
+      "El RUN/RUT ingresado no es válido (dígito verificador incorrecto)",
+      (value) => !value || isValidRut(value)
+    )
     .optional(),
 });
 
@@ -156,6 +168,9 @@ export default function Register() {
                     data-testid="input-registro-password"
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent hover:border-secondary transition-colors"
                   />
+                  <p className="text-xs text-gray-500 mt-1">
+                    Mínimo 12 caracteres, incluyendo mayúscula, minúscula, número y símbolo.
+                  </p>
                   <ErrorMessage
                     name="password"
                     component="div"

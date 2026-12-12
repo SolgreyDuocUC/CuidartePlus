@@ -59,11 +59,16 @@ export default function PacientesTabCreate({
     onSubmit: async (values) => {
       setLoading(true);
       try {
-        // Normalizar RUT antes de enviar (quitar puntos)
-        const normalizedValues = {
+        // Normalizar RUT y omitir campos opcionales vacíos (minimización de datos)
+        const normalizedValues = Object.entries({
           ...values,
           rut: normalizeRut(values.rut),
-        };
+        }).reduce((acc, [key, val]) => {
+          if (val !== "" && val !== undefined && val !== null) {
+            acc[key] = val;
+          }
+          return acc;
+        }, {});
         if (pacienteId) {
           await api.put(`/pacientes/${pacienteId}`, normalizedValues);
           toast.success("Paciente actualizado exitosamente");

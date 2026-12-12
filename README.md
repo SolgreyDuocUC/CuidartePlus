@@ -3,7 +3,6 @@
 Proyecto desarrollado para la asignatura **ISY1102 – Calidad y Seguridad en el Desarrollo de Software** (Caso A: *Sistema de Gestión Cuidarte+*).
 
 Cuidarte+ permite a **médicos** registrar pacientes y exámenes médicos, a **pacientes** visualizar su información clínica y a **administradores** supervisar, auditar y administrar usuarios y datos, cumpliendo la normativa de protección de datos y los estándares de seguridad.
-
 > **Contexto académico:** el código de la aplicación contiene vulnerabilidades **intencionales** para ejercicios de análisis estático (SAST) y dinámico (DAST). El endurecimiento descrito en este documento se aplica a la **infraestructura y los contenedores**, no corrige esas vulnerabilidades del código.
 
 ---

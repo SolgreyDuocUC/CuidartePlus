@@ -10,3 +10,6 @@ services:
   cuidarteplus-backend-ev:
     ports:
       - "127.0.0.1:${PORT_BACKEND:-4444}:4000"
+
+#docker compose -f docker-compose.yml up -d --build 
+#docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build

@@ -175,16 +175,14 @@ export default function ExamenDetalle() {
             >
               Editar
             </Button>
-            {role === "admin" && (
-              <Button
-                variant="outlined"
-                color="error"
-                startIcon={<DeleteIcon />}
-                onClick={() => setOpenDelete(true)}
-              >
-                Eliminar
-              </Button>
-            )}
+            <Button
+              variant="outlined"
+              color="error"
+              startIcon={<DeleteIcon />}
+              onClick={() => setOpenDelete(true)}
+            >
+              Eliminar
+            </Button>
           </Stack>
         )}
       </Stack>

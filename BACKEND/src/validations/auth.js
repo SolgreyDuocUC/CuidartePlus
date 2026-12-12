@@ -1,4 +1,5 @@
 const yup = require("yup");
+const { isValidRut } = require("../utils/rut");
 
 const loginSchema = yup.object().shape({
   nombre_usuario: yup
@@ -21,7 +22,11 @@ const registerSchema = yup.object().shape({
   password: yup
     .string()
     .required("La contraseña es requerida")
-    .min(6, "La contraseña debe tener al menos 6 caracteres"),
+    .min(12, "La contraseña debe tener al menos 12 caracteres")
+    .matches(/[A-Z]/, "La contraseña debe incluir al menos una letra mayúscula")
+    .matches(/[a-z]/, "La contraseña debe incluir al menos una letra minúscula")
+    .matches(/[0-9]/, "La contraseña debe incluir al menos un número")
+    .matches(/[^A-Za-z0-9]/, "La contraseña debe incluir al menos un símbolo"),
   correo: yup
     .string()
     .required("El correo es requerido")
@@ -29,7 +34,15 @@ const registerSchema = yup.object().shape({
     .max(255, "El correo no puede exceder 255 caracteres"),
   rut: yup
     .string()
+    .transform((value, originalValue) =>
+      originalValue === "" || originalValue === null ? undefined : value
+    )
     .matches(/^([0-9]{1,2}(\.[0-9]{3})*-[0-9kK]|[0-9]+-[0-9kK])$/, "El RUT debe tener formato válido (ej: 12.345.678-9 o 12345678-9)")
+    .test(
+      "valid-rut-mod11",
+      "El RUN/RUT ingresado no es válido (dígito verificador incorrecto)",
+      (value) => !value || isValidRut(value)
+    )
     .optional(),
 });
 
