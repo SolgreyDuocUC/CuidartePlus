@@ -65,7 +65,7 @@ export default function UsuariosTabCreate({ onSuccess, onLoad }) {
         formik.resetForm();
         onLoad();
         onSuccess();
-      } catch (error) {
+      } catch {
         // El error ya se maneja en el interceptor
       } finally {
         setLoading(false);
@@ -91,7 +91,7 @@ export default function UsuariosTabCreate({ onSuccess, onLoad }) {
         if (rolesFiltrados.length > 0 && !formik.values.rol_id) {
           formik.setFieldValue("rol_id", rolesFiltrados[0].id);
         }
-      } catch (error) {
+      } catch {
         console.error("Error al cargar roles:", error);
       }
     };
