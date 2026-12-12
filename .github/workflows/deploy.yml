@@ -25,59 +25,67 @@ jobs:
   # ETAPA 1 — SAST, Linting y Secret Scanning (Shift-Left / ISO 27001 A.8.28)
   # ============================================================================
   sast_and_secrets:
-    name: 1. SAST & Secret Scanning
+    name: 1. Análisis Estático (SAST) y Detección de Secretos
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Descargar código fuente (Checkout)
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Secret Scanning (Gitleaks)
+      - name: Escaneo de Secretos (Gitleaks)
         uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Verificar que no existan archivos .env versionados
+      - name: Verificar ausencia de archivos .env versionados
         run: |
+          echo "Verificando que no existan archivos .env comprometidos en Git..."
           if git ls-files | grep -E '(^|/)\.env$'; then
             echo "::error::Se detectó un archivo .env versionado en el repositorio."
             exit 1
           fi
+          echo "OK: No hay archivos .env versionados."
 
-      - name: Setup Node.js 20
+      - name: Configurar Node.js 20
         uses: actions/setup-node@v4
         with:
           node-version: "20"
 
       - name: SAST Backend (sintaxis JS y auditoría de dependencias)
         run: |
+          echo "Verificando sintaxis de archivos JavaScript en BACKEND/src..."
           find BACKEND/src -name "*.js" -print0 | xargs -0 -n1 node -c
+          echo "Instalando dependencias de BACKEND y ejecutando auditoría..."
           npm --prefix BACKEND ci --ignore-scripts
           npm --prefix BACKEND audit --audit-level=critical || true
 
-      - name: SAST Frontend (ESLint y build de verificación)
+      - name: SAST Frontend (ESLint y compilación de verificación)
         run: |
+          echo "Instalando dependencias de FRONTEND..."
           npm --prefix FRONTEND ci --ignore-scripts
+          echo "Ejecutando ESLint en FRONTEND..."
           npm --prefix FRONTEND run lint
+          echo "Verificando compilación de producción con Vite..."
           npm --prefix FRONTEND run build
 
   # ============================================================================
   # ETAPAS 2, 3 y 4 — Entorno Efímero Docker, Pruebas Funcionales/SLA y DAST
   # ============================================================================
   ephemeral_qa_and_dast:
-    name: 2-4. Docker Efímero, Regresión/SLA y OWASP ZAP
+    name: 2-4. Entorno Efímero Docker, Pruebas/SLA y DAST (OWASP ZAP)
     needs: sast_and_secrets
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Descargar código fuente (Checkout)
         uses: actions/checkout@v4
         with:
           persist-credentials: false
 
       - name: Preparar entorno efímero sanitizado (datos ficticios - Ley 21.719)
         run: |
+          echo "Generando credenciales efímeras temporales para el entorno de pruebas..."
           mkdir -p BACKEND/uploads/documentos
           EPHEMERAL_PG_PASS=$(openssl rand -hex 16)
           EPHEMERAL_JWT=$(openssl rand -hex 24)
@@ -96,47 +104,53 @@ jobs:
           } > .env
           umask 022
 
-      - name: Levantar stack efímero (PostgreSQL + Backend + Frontend)
+      - name: Levantar entorno efímero (PostgreSQL + Backend + Frontend)
         run: |
+          echo "Compilando y levantando contenedores efímeros..."
           docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
           for i in $(seq 1 30); do
             if curl -sf http://127.0.0.1:4444/ > /dev/null && curl -sf http://127.0.0.1:3333/ > /dev/null; then
-              echo "Servicios efímeros saludables"
+              echo "Servicios efímeros saludables y listos para pruebas."
               exit 0
             fi
+            echo "Esperando disponibilidad de los servicios ($i/30)..."
             sleep 2
           done
+          echo "::error::Los servicios efímeros no respondieron a tiempo."
           docker compose -f docker-compose.yml -f docker-compose.dev.yml logs
           exit 1
 
-      - name: Quality Gate 3 — Regresión Funcional, Seguridad y SLA < 300 ms
+      - name: Control de Calidad 3 — Regresión Funcional, Seguridad y SLA (< 300 ms)
         run: |
-          # Verificar política de contraseñas (rechazo < 12 chars / sin complejidad)
+          echo "1) Verificando rechazo de contraseña débil en registro (política 12 caracteres)..."
           STATUS_WEAK_PASS=$(curl -s -o /dev/null -w "%{http_code}" -X POST http://127.0.0.1:4444/autenticacion/registro \
             -H "Content-Type: application/json" \
             -d '{"nombre_usuario":"ci_test_user","password":"123","correo":"ci@test.cl","rut":"11.111.111-1"}')
-          echo "Registro password débil -> HTTP $STATUS_WEAK_PASS"
+          echo "Registro contraseña débil -> HTTP $STATUS_WEAK_PASS"
           [ "$STATUS_WEAK_PASS" = "400" ]
 
-          # Verificar rechazo de RUN inválido (Módulo 11)
+          echo "2) Verificando rechazo de RUN inválido (algoritmo Módulo 11)..."
           STATUS_BAD_RUT=$(curl -s -o /dev/null -w "%{http_code}" -X POST http://127.0.0.1:4444/autenticacion/registro \
             -H "Content-Type: application/json" \
             -d '{"nombre_usuario":"ci_test_user","password":"PasswordSeguro123!","correo":"ci@test.cl","rut":"11.111.111-K"}')
           echo "Registro RUN inválido -> HTTP $STATUS_BAD_RUT"
           [ "$STATUS_BAD_RUT" = "400" ]
 
-          # Verificar latencia base de la API (< 300 ms según ISO/IEC 25010)
+          echo "3) Verificando latencia base de la API (< 300 ms según ISO/IEC 25010)..."
           TIME_MS=$(curl -s -o /dev/null -w "%{time_total}" http://127.0.0.1:4444/ | awk '{printf "%d", $1 * 1000}')
-          echo "Latencia API -> ${TIME_MS} ms"
+          echo "Latencia medida de la API -> ${TIME_MS} ms"
           [ "$TIME_MS" -lt 300 ]
 
-          # Si existe suite BDD Maven/Cucumber/Selenium en el repo, ejecutarla
           if [ -f "tests-bdd/pom.xml" ]; then
+            echo "4) Ejecutando suite BDD Maven/Cucumber/Selenium..."
             mvn -f tests-bdd/pom.xml test -Dbase.url=http://127.0.0.1:3333
+          else
+            echo "4) Suite tests-bdd/pom.xml no presente en esta rama; pruebas de humo API aprobadas."
           fi
 
-      - name: Quality Gate 4 — DAST con OWASP ZAP (Baseline Scan)
+      - name: Control de Calidad 4 — Escaneo Dinámico DAST con OWASP ZAP
         run: |
+          echo "Ejecutando OWASP ZAP Baseline Scan contra http://127.0.0.1:3333..."
           mkdir -p zap-reports
           chmod 777 zap-reports
           docker run --rm --network host \
@@ -146,7 +160,7 @@ jobs:
             -r zap-report.html \
             -I || true
 
-      - name: Publicar reporte DAST OWASP ZAP
+      - name: Publicar reporte DAST de OWASP ZAP
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -154,15 +168,17 @@ jobs:
           path: zap-reports/zap-report.html
           if-no-files-found: ignore
 
-      - name: Destruir entorno efímero
+      - name: Destruir entorno efímero y volúmenes
         if: always()
-        run: docker compose -f docker-compose.yml -f docker-compose.dev.yml down -v
+        run: |
+          echo "Limpiando contenedores y volúmenes efímeros..."
+          docker compose -f docker-compose.yml -f docker-compose.dev.yml down -v
 
   # ============================================================================
   # ETAPA 5A — Publicación Inmutable en GHCR (exclusivo rama deploy)
   # ============================================================================
   build:
-    name: 5A. Build & Push ${{ matrix.service }}
+    name: 5A. Compilar y Publicar ${{ matrix.service }} en GHCR
     needs: ephemeral_qa_and_dast
     runs-on: ubuntu-latest
     permissions:
@@ -177,15 +193,15 @@ jobs:
           - service: frontend
             context: ./FRONTEND
     steps:
-      - name: Checkout
+      - name: Descargar código fuente (Checkout)
         uses: actions/checkout@v4
         with:
           persist-credentials: false
 
-      - name: Set up Docker Buildx
+      - name: Configurar Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Login en GHCR
+      - name: Iniciar sesión en GHCR
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/deploy'
         uses: docker/login-action@v3
         with:
@@ -193,7 +209,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build (y push exclusivo en rama deploy)
+      - name: Compilar y publicar imagen (exclusivo en rama deploy)
         uses: docker/build-push-action@v6
         with:
           context: ${{ matrix.context }}
@@ -212,7 +228,7 @@ jobs:
   # ETAPA 5B — Despliegue Condicionado a Producción vía SSH (exclusivo deploy)
   # ============================================================================
   deploy:
-    name: 5B. Deploy en VPS Producción
+    name: 5B. Despliegue en VPS de Producción
     needs: build
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/deploy' && vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
@@ -221,7 +237,7 @@ jobs:
       contents: read
       packages: read
     steps:
-      - name: Deploy vía SSH con docker compose
+      - name: Desplegar vía SSH con Docker Compose
         uses: appleboy/ssh-action@v1.2.0
         env:
           GHCR_USER: ${{ github.actor }}

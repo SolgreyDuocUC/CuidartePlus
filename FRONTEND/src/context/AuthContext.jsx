@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, setAuthToken } from "../lib/api";
 import { AuthContext } from "./authContextInstance";
 import { jwtDecode } from "jwt-decode";
@@ -93,7 +93,7 @@ export default function AuthProvider({ children }) {
     }
   };
 
-  const logout = async () => {
+  const logout = useCallback(async () => {
     const currentToken = token || localStorage.getItem("token");
     if (currentToken) {
       await api
@@ -109,11 +109,11 @@ export default function AuthProvider({ children }) {
     setAuthToken(null);
     localStorage.removeItem("token");
     localStorage.removeItem("user");
-  };
+  }, [token]);
 
   const value = useMemo(
     () => ({ token, user, role, loading, login, logout }),
-    [token, user, role, loading]
+    [token, user, role, loading, logout]
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

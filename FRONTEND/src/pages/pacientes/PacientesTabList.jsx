@@ -153,7 +153,7 @@ export default function PacientesTabList({ items, onDelete }) {
         ),
       },
     ],
-    []
+    [handleDeleteClick, navigate]
   );
 
   return (
